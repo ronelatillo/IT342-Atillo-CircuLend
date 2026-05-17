@@ -1,0 +1,14 @@
+package com.atillo.circulend.data.model.response
+
+data class UserTransactionResponse(
+    val transactionId: Long,
+    val userId: Long,
+    val itemId: Long,
+    val itemName: String,
+    val assetTag: String,
+    val borrowDate: String,
+    val returnDate: String?,
+    val status: String,
+    val borrowerEmail: String?,
+    val borrowerName: String?
+)
