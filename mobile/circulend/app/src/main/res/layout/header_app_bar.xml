@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Reusable app header bar.
+    Usage: <include layout="@layout/header_app_bar" />
+
+    To control the CIRCLE SIZE: change layout_width / layout_height on the FrameLayout (id: profileContainer)
+    To control the ICON SIZE inside the circle: change layout_width / layout_height on ImageView (id: ivProfile)
+    They are fully independent.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/headerRow"
+    android:layout_width="match_parent"
+    android:layout_height="45dp">
+
+    <!-- Brand: logo + app name -->
+    <LinearLayout
+        android:id="@+id/brandWrap"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <!-- App logo icon: change src to your drawable -->
+        <ImageView
+            android:id="@+id/ivBrandLogo"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:src="@drawable/logo"
+            android:scaleType="centerCrop"
+            android:contentDescription="Logo" />
+
+        <TextView
+            android:id="@+id/tvBrandName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="Circu"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:textColor="#7A5AA3" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+
+            android:text="Lend"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:textColor="#E66B9D" />
+    </LinearLayout>
+
+    <!--
+        Profile avatar on the right.
+        ┌─────────────────────────────────────────────────────────┐
+        │ FrameLayout  ← controls CIRCLE SIZE (e.g. 36dp x 36dp) │
+        │   ImageView  ← controls ICON SIZE (e.g. 22dp x 22dp)   │
+        └─────────────────────────────────────────────────────────┘
+        Resize them independently without affecting each other.
+    -->
+    <FrameLayout
+        android:id="@+id/profileContainer"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/circle_bg"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <!-- Profile icon: change src to your drawable; resize only this view for icon size -->
+        <ImageView
+            android:id="@+id/ivProfile"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:src="@drawable/user"
+            android:scaleType="centerCrop"
+            android:contentDescription="Profile" />
+    </FrameLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

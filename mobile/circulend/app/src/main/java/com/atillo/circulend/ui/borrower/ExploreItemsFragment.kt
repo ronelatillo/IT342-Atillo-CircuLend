@@ -1,15 +1,21 @@
 package com.atillo.circulend.ui.borrower
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
-import android.widget.ImageButton
+import android.view.ViewTreeObserver
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.fragment.app.Fragment
 import androidx.core.widget.doAfterTextChanged
+import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -20,7 +26,6 @@ import com.atillo.circulend.ui.auth.LoginActivity
 import com.atillo.circulend.util.SessionManager
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.textfield.TextInputEditText
 
 class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
 
@@ -37,13 +42,14 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
 
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var rv: RecyclerView
-    private lateinit var etSearch: TextInputEditText
+    private lateinit var etSearch: EditText
     private lateinit var chipCategories: ChipGroup
     private lateinit var chipStatus: ChipGroup
     private lateinit var tvPagination: TextView
     private lateinit var tvShowing: TextView
-    private lateinit var btnPrev: ImageButton
-    private lateinit var btnNext: ImageButton
+    private lateinit var btnPrev: ImageView
+    private lateinit var btnNext: ImageView
+    private lateinit var paginationBar: LinearLayout
 
     private val adapter = ExploreItemAdapter { item ->
         parentFragmentManager.beginTransaction()
@@ -54,7 +60,7 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
     private val itemRepository = ItemRepository()
 
     private var selectedCategoryId: Long? = null
-    private var selectedStatus: String? = null // null=all, AVAILABLE, BORROWED
+    private var selectedStatus: String? = null
     private var searchQuery: String? = null
 
     private var currentPage = 0
@@ -64,8 +70,11 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
 
     private val handler = Handler(Looper.getMainLooper())
     private var searchRunnable: Runnable? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+
 
         swipeRefresh = view.findViewById(R.id.swipeRefresh)
         rv = view.findViewById(R.id.rvExploreItems)
@@ -76,6 +85,7 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
         tvShowing = view.findViewById(R.id.tvShowing)
         btnPrev = view.findViewById(R.id.btnPrevPage)
         btnNext = view.findViewById(R.id.btnNextPage)
+        paginationBar = view.findViewById(R.id.paginationBar)
 
         rv.layoutManager = GridLayoutManager(requireContext(), 2)
         rv.adapter = adapter
@@ -203,6 +213,8 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
                     }
 
                     is CatalogResult.Error -> {
+                        paginationBar.visibility = View.GONE
+                        tvShowing.visibility = View.GONE
                         Toast.makeText(requireContext(), result.message, Toast.LENGTH_LONG).show()
                     }
                 }
@@ -220,5 +232,9 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
 
         btnPrev.isEnabled = currentPage > 0
         btnNext.isEnabled = totalPages > 0 && currentPage + 1 < totalPages
+
+        // Show both whenever there is data; buttons are already enabled/disabled correctly above
+        paginationBar.visibility = if (totalElements > 0) View.VISIBLE else View.GONE
+        tvShowing.visibility = if (totalElements > 0) View.VISIBLE else View.GONE
     }
 }
