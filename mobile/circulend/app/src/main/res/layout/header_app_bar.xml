@@ -12,7 +12,9 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/headerRow"
     android:layout_width="match_parent"
-    android:layout_height="45dp">
+    android:layout_height="64dp"
+    android:paddingStart="18dp"
+    android:paddingEnd="18dp">
 
     <!-- Brand: logo + app name -->
     <LinearLayout
@@ -28,8 +30,8 @@
         <!-- App logo icon: change src to your drawable -->
         <ImageView
             android:id="@+id/ivBrandLogo"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:src="@drawable/logo"
             android:scaleType="centerCrop"
             android:contentDescription="Logo" />
@@ -63,8 +65,8 @@
     -->
     <FrameLayout
         android:id="@+id/profileContainer"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
         android:background="@drawable/circle_bg"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
@@ -73,8 +75,8 @@
         <!-- Profile icon: change src to your drawable; resize only this view for icon size -->
         <ImageView
             android:id="@+id/ivProfile"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:layout_gravity="center"
             android:src="@drawable/user"
             android:scaleType="centerCrop"
