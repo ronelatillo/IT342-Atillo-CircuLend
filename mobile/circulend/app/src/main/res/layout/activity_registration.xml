@@ -20,7 +20,7 @@
             <ImageView
                 android:id="@+id/loginHeaderImage"
                 android:layout_width="match_parent"
-                android:layout_height="220dp"
+                android:layout_height="175dp"
                 android:scaleType="centerCrop"
                 android:src="@drawable/background" />
         </RelativeLayout>
@@ -81,7 +81,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="4dp"
                         android:text="First Name"
-                        android:textColor="@android:color/darker_gray" />
+                        android:textStyle="bold"
+                        android:textColor="#4A4A4A" />
 
                     <EditText
                         android:id="@+id/firstNameInput"
@@ -106,7 +107,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="4dp"
                         android:text="Last Name"
-                        android:textColor="@android:color/darker_gray" />
+                        android:textStyle="bold"
+                        android:textColor="#4A4A4A" />
 
                     <EditText
                         android:id="@+id/lastNameInput"
@@ -127,7 +129,8 @@
                 android:layout_gravity="start"
                 android:layout_marginBottom="4dp"
                 android:text="Email"
-                android:textColor="@android:color/darker_gray" />
+                android:textStyle="bold"
+                android:textColor="#4A4A4A" />
 
             <EditText
                 android:id="@+id/emailInput"
@@ -149,7 +152,8 @@
                 android:layout_gravity="start"
                 android:layout_marginBottom="4dp"
                 android:text="Password"
-                android:textColor="@android:color/darker_gray" />
+                android:textStyle="bold"
+                android:textColor="#4A4A4A" />
 
             <RelativeLayout
                 android:layout_width="match_parent"
@@ -176,6 +180,7 @@
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
                     android:layout_marginEnd="12dp"
+                    android:alpha="0.5"
                     android:src="@drawable/hidden" />
             </RelativeLayout>
 
@@ -187,7 +192,8 @@
                 android:layout_gravity="start"
                 android:layout_marginBottom="4dp"
                 android:text="Confirm Password"
-                android:textColor="@android:color/darker_gray" />
+                android:textStyle="bold"
+                android:textColor="#4A4A4A" />
 
             <RelativeLayout
                 android:layout_width="match_parent"
@@ -214,6 +220,7 @@
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
                     android:layout_marginEnd="12dp"
+                    android:alpha="0.5"
                     android:src="@drawable/hidden" />
             </RelativeLayout>
 
@@ -222,7 +229,7 @@
                 android:id="@+id/createAccountButton"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:backgroundTint="#1ABC9C"
+                android:backgroundTint="#19B193"
                 android:text="Create account"
                 android:textAllCaps="false"
                 android:textColor="@android:color/white"
@@ -257,17 +264,19 @@
             </LinearLayout>
 
 
-            <Button
-                android:id="@+id/googleSignInButton"
+            <com.google.android.material.button.MaterialButton
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp"
-                android:background="@color/purple_700"
-                android:drawableStart="@android:color/holo_red_dark"
+                android:layout_height="56dp"
                 android:text="Continue with Google"
                 android:textAllCaps="false"
-
-                android:textColor="@android:color/white" />
+                android:backgroundTint="@color/purple_500"
+                android:layout_marginBottom="12dp"
+                android:textColor="@android:color/white"
+                app:icon="@drawable/google"
+                app:iconGravity="textStart"
+                app:iconPadding="12dp"
+                app:iconSize="20dp"
+                app:iconTint="@color/white"/>
 
 
             <LinearLayout

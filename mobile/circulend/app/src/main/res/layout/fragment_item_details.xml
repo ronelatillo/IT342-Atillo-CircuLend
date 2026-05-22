@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F6F8">
+    android:background="#f2f9f9">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,36 +15,70 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
+            android:padding="4dp"
             android:orientation="horizontal">
 
             <ImageButton
                 android:id="@+id/btnBack"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Back"
-                android:src="@android:drawable/ic_media_previous" />
+                android:src="@drawable/next" />
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginStart="4dp"
-                android:src="@drawable/ic_launcher_foreground" />
+                android:id="@+id/ivBrandLogo"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:src="@drawable/logo"
+                android:scaleType="centerCrop"
+                android:contentDescription="Logo" />
 
             <TextView
-                android:layout_width="0dp"
+                android:id="@+id/tvBrandName"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:text="CircuLend"
-                android:textColor="#7A5AA3"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:layout_marginStart="8dp"
+                android:text="Circu"
+                android:textSize="24sp"
+                android:textStyle="bold"
+                android:textColor="#7A5AA3" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
 
-            <ImageView
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:src="@drawable/ic_launcher_foreground" />
+                android:text="Lend"
+                android:textSize="24sp"
+                android:textStyle="bold"
+                android:textColor="#E66B9D" />
+
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="right">
+                <FrameLayout
+                    android:id="@+id/profileContainer"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/circle_bg"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent">
+
+                    <!-- Profile icon: change src to your drawable; resize only this view for icon size -->
+                    <ImageView
+                        android:id="@+id/ivProfile"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/user"
+                        android:scaleType="centerCrop"
+                        android:contentDescription="Profile" />
+                </FrameLayout>
+
+            </LinearLayout>
         </LinearLayout>
 
         <com.google.android.material.card.MaterialCardView
@@ -145,8 +179,9 @@
             android:backgroundTint="#5E66E7"
             android:paddingTop="12dp"
             android:paddingBottom="12dp"
-            android:text="Confirm Borrow"
+            android:text="Borrow"
             android:textAllCaps="false"
+            android:textSize="16dp"
             android:textColor="#FFFFFF"
             android:textStyle="bold" />
 
