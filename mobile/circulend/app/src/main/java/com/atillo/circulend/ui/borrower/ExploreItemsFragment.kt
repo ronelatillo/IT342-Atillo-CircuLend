@@ -1,15 +1,22 @@
 package com.atillo.circulend.ui.borrower
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
-import android.widget.ImageButton
+import android.view.ViewTreeObserver
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.fragment.app.Fragment
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.widget.doAfterTextChanged
+import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -20,7 +27,6 @@ import com.atillo.circulend.ui.auth.LoginActivity
 import com.atillo.circulend.util.SessionManager
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.textfield.TextInputEditText
 
 class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
 
@@ -37,13 +43,14 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
 
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var rv: RecyclerView
-    private lateinit var etSearch: TextInputEditText
+    private lateinit var etSearch: EditText
     private lateinit var chipCategories: ChipGroup
     private lateinit var chipStatus: ChipGroup
-    private lateinit var tvPagination: TextView
+    private lateinit var paginationNumbersContainer: LinearLayout
     private lateinit var tvShowing: TextView
-    private lateinit var btnPrev: ImageButton
-    private lateinit var btnNext: ImageButton
+    private lateinit var btnPrev: ImageView
+    private lateinit var btnNext: ImageView
+    private lateinit var paginationBar: LinearLayout
 
     private val adapter = ExploreItemAdapter { item ->
         parentFragmentManager.beginTransaction()
@@ -54,7 +61,7 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
     private val itemRepository = ItemRepository()
 
     private var selectedCategoryId: Long? = null
-    private var selectedStatus: String? = null // null=all, AVAILABLE, BORROWED
+    private var selectedStatus: String? = null
     private var searchQuery: String? = null
 
     private var currentPage = 0
@@ -64,18 +71,22 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
 
     private val handler = Handler(Looper.getMainLooper())
     private var searchRunnable: Runnable? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+
 
         swipeRefresh = view.findViewById(R.id.swipeRefresh)
         rv = view.findViewById(R.id.rvExploreItems)
         etSearch = view.findViewById(R.id.etSearch)
         chipCategories = view.findViewById(R.id.chipGroupCategories)
         chipStatus = view.findViewById(R.id.chipGroupStatus)
-        tvPagination = view.findViewById(R.id.tvPagination)
+        paginationNumbersContainer = view.findViewById(R.id.paginationNumbersContainer)
         tvShowing = view.findViewById(R.id.tvShowing)
         btnPrev = view.findViewById(R.id.btnPrevPage)
         btnNext = view.findViewById(R.id.btnNextPage)
+        paginationBar = view.findViewById(R.id.paginationBar)
 
         rv.layoutManager = GridLayoutManager(requireContext(), 2)
         rv.adapter = adapter
@@ -108,6 +119,33 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
                 isCheckable = true
                 id = View.generateViewId()
                 isChecked = index == 0
+                isCheckedIconVisible = false
+
+                // Keep chip styling consistent with the XML chip definitions.
+                setChipBackgroundColorResource(R.color.chip_category_bg)
+                setChipStrokeColorResource(R.color.chip_category_stroke)
+                chipStrokeWidth = resources.displayMetrics.density
+                setTextColor(AppCompatResources.getColorStateList(context, R.color.chip_category_text))
+
+                val iconRes = when (option.id) {
+                    1L -> R.drawable.electronics      // Electronics
+                    2L -> R.drawable.sportsimage     // Sports
+                    3L -> R.drawable.technology // Technology
+                    4L -> R.drawable.exercise       // Exercise
+                    5L -> R.drawable.instruments    // Instruments
+                    else -> null
+                }
+
+                if (iconRes != null) {
+                    chipIcon = AppCompatResources.getDrawable(context, iconRes)
+                    isChipIconVisible = true
+                    setChipIconTintResource(R.color.chip_category_icon_tint)
+                    chipIconSize = 20f * resources.displayMetrics.density
+                    iconStartPadding = 5f * resources.displayMetrics.density
+                } else {
+                    chipIcon = null
+                    isChipIconVisible = false
+                }
             }
             chip.setOnClickListener {
                 selectedCategoryId = option.id
@@ -118,17 +156,46 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
     }
 
     private fun setupStatusChips() {
-        chipStatus.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+        chipStatus.removeAllViews()
 
-            val checkedChip = group.findViewById<Chip>(checkedIds.first())
-            selectedStatus = when (checkedChip.text.toString().uppercase()) {
-                "ALL" -> null
-                "AVAILABLE" -> "AVAILABLE"
-                "BORROWED" -> "BORROWED"
-                else -> null
+        data class StatusOption(val label: String, val value: String?, val iconRes: Int?)
+        val statusOptions = listOf(
+            StatusOption("All", null, null),
+            StatusOption("Available", "AVAILABLE", R.drawable.check),
+            StatusOption("Borrowed", "BORROWED", R.drawable.borrowedicon)
+        )
+
+        statusOptions.forEachIndexed { index, option ->
+            val chip = Chip(requireContext()).apply {
+                text = option.label
+                isCheckable = true
+                id = View.generateViewId()
+                isChecked = index == 0
+                isCheckedIconVisible = false
+
+                // Match category filter visuals and selected/unselected states.
+                setChipBackgroundColorResource(R.color.chip_category_bg)
+                setChipStrokeColorResource(R.color.chip_category_stroke)
+                chipStrokeWidth = resources.displayMetrics.density
+                setTextColor(AppCompatResources.getColorStateList(context, R.color.chip_category_text))
+
+                if (option.iconRes != null) {
+                    chipIcon = AppCompatResources.getDrawable(context, option.iconRes)
+                    isChipIconVisible = true
+                    setChipIconTintResource(R.color.chip_category_icon_tint)
+                    chipIconSize = 16f * resources.displayMetrics.density
+                    iconStartPadding = 5f * resources.displayMetrics.density
+                } else {
+                    chipIcon = null
+                    isChipIconVisible = false
+                }
             }
-            loadItems(resetPage = true)
+
+            chip.setOnClickListener {
+                selectedStatus = option.value
+                loadItems(resetPage = true)
+            }
+            chipStatus.addView(chip)
         }
     }
 
@@ -203,6 +270,8 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
                     }
 
                     is CatalogResult.Error -> {
+                        paginationBar.visibility = View.GONE
+                        tvShowing.visibility = View.GONE
                         Toast.makeText(requireContext(), result.message, Toast.LENGTH_LONG).show()
                     }
                 }
@@ -211,14 +280,101 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
     }
 
     private fun updatePaginationUi(currentPageCount: Int) {
-        val pageDisplay = if (totalPages == 0) 0 else currentPage + 1
-        tvPagination.text = "Page $pageDisplay of $totalPages"
-
         val start = if (totalElements == 0L) 0 else (currentPage * pageSize) + 1
         val end = if (totalElements == 0L) 0 else (start + currentPageCount - 1).coerceAtMost(totalElements.toInt())
         tvShowing.text = "Showing $start-$end of $totalElements items"
 
         btnPrev.isEnabled = currentPage > 0
         btnNext.isEnabled = totalPages > 0 && currentPage + 1 < totalPages
+        btnPrev.alpha = if (btnPrev.isEnabled) 1f else 0.45f
+        btnNext.alpha = if (btnNext.isEnabled) 1f else 0.45f
+
+        renderPageNumbers()
+
+        // Show both whenever there is data; buttons are already enabled/disabled correctly above
+        paginationBar.visibility = if (totalElements > 0) View.VISIBLE else View.GONE
+        tvShowing.visibility = if (totalElements > 0) View.VISIBLE else View.GONE
     }
+
+    private fun renderPageNumbers() {
+        paginationNumbersContainer.removeAllViews()
+        if (totalPages <= 0) return
+
+        val currentDisplay = currentPage + 1
+        val tokens = buildPaginationTokens(currentDisplay, totalPages)
+
+        tokens.forEach { token ->
+            val view = TextView(requireContext()).apply {
+                text = if (token == -1) "..." else token.toString()
+                textSize = 16f
+                gravity = android.view.Gravity.CENTER
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }
+
+            val params = LinearLayout.LayoutParams(
+                if (token == currentDisplay) dpToPx(40) else LinearLayout.LayoutParams.WRAP_CONTENT,
+                dpToPx(36)
+            )
+            params.marginStart = dpToPx(6)
+            params.marginEnd = dpToPx(6)
+            view.layoutParams = params
+
+            when {
+                token == currentDisplay -> {
+                    view.setTextColor(Color.WHITE)
+                    view.background = AppCompatResources.getDrawable(requireContext(), R.drawable.bg_pagination_page_selected)
+                    view.setOnClickListener {
+                        // already selected
+                    }
+                }
+                token == -1 -> {
+                    view.setTextColor(Color.parseColor("#1D2127"))
+                    view.background = null
+                }
+                else -> {
+                    view.setTextColor(Color.parseColor("#1D2127"))
+                    view.background = null
+                    view.setOnClickListener {
+                        currentPage = token - 1
+                        loadItems(resetPage = false)
+                    }
+                }
+            }
+
+            paginationNumbersContainer.addView(view)
+        }
+    }
+
+    private fun buildPaginationTokens(currentDisplay: Int, total: Int): List<Int> {
+        if (total <= 6) return (1..total).toList()
+
+        val start: Int
+        val end: Int
+        when {
+            currentDisplay <= 2 -> {
+                start = 2
+                end = 3
+            }
+            currentDisplay >= total - 1 -> {
+                start = total - 2
+                end = total - 1
+            }
+            else -> {
+                start = currentDisplay - 1
+                end = currentDisplay + 1
+            }
+        }
+
+        val tokens = mutableListOf(1)
+        if (start > 2) tokens += -1
+        for (p in start..end) {
+            if (p in 2 until total) tokens += p
+        }
+        if (end < total - 1) tokens += -1
+        tokens += total
+
+        return tokens
+    }
+
+    private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
 }

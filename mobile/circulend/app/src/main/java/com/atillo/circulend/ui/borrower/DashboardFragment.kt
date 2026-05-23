@@ -3,9 +3,10 @@ package com.atillo.circulend.ui.borrower
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -32,6 +33,9 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
     private var allHistoryTransactions: List<DashboardTransactionUi> = emptyList()
     private var currentHistoryPage = 0
 
+    private var historyPaginationWrap: LinearLayout? = null
+    private var scrollViewDashboard: ScrollView? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -40,13 +44,15 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
         val tvActiveCountBadge = view.findViewById<TextView>(R.id.tvActiveCountBadge)
         val tvNoActiveBorrows = view.findViewById<TextView>(R.id.tvNoActiveBorrows)
         val tvNoHistory = view.findViewById<TextView>(R.id.tvNoHistory)
-        val historyPaginationWrap = view.findViewById<LinearLayout>(R.id.historyPaginationWrap)
-        val btnHistoryPrev = view.findViewById<ImageButton>(R.id.btnHistoryPrev)
-        val btnHistoryNext = view.findViewById<ImageButton>(R.id.btnHistoryNext)
+        val btnHistoryPrev = view.findViewById<ImageView>(R.id.btnHistoryPrev)
+        val btnHistoryNext = view.findViewById<ImageView>(R.id.btnHistoryNext)
         val tvHistoryPageInfo = view.findViewById<TextView>(R.id.tvHistoryPageInfo)
         val progressDashboard = view.findViewById<ProgressBar>(R.id.progressDashboard)
         val rvActiveBorrows = view.findViewById<RecyclerView>(R.id.rvActiveBorrows)
         val rvTransactionHistory = view.findViewById<RecyclerView>(R.id.rvTransactionHistory)
+
+        historyPaginationWrap = view.findViewById(R.id.historyPaginationWrap)
+        scrollViewDashboard = view.findViewById(R.id.scrollViewDashboard)
 
         rvActiveBorrows.layoutManager = LinearLayoutManager(requireContext())
         rvActiveBorrows.adapter = activeAdapter
@@ -68,6 +74,10 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
             }
         }
 
+        scrollViewDashboard?.viewTreeObserver?.addOnScrollChangedListener {
+            updatePaginationVisibility()
+        }
+
         parentFragmentManager.setFragmentResultListener(
             ReturnItemBottomSheetFragment.RESULT_KEY,
             viewLifecycleOwner
@@ -79,7 +89,6 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
                 tvActiveCountBadge,
                 tvNoActiveBorrows,
                 tvNoHistory,
-                historyPaginationWrap,
                 tvHistoryPageInfo,
                 btnHistoryPrev,
                 btnHistoryNext
@@ -93,11 +102,24 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
             tvActiveCountBadge,
             tvNoActiveBorrows,
             tvNoHistory,
-            historyPaginationWrap,
             tvHistoryPageInfo,
             btnHistoryPrev,
             btnHistoryNext
         )
+    }
+
+    private fun updatePaginationVisibility() {
+        val sv = scrollViewDashboard ?: return
+        val wrap = historyPaginationWrap ?: return
+        if (allHistoryTransactions.isEmpty()) {
+            wrap.visibility = View.GONE
+            return
+        }
+        val scrollY = sv.scrollY
+        val totalHeight = sv.getChildAt(0)?.height ?: 0
+        val svHeight = sv.height
+        val atBottom = scrollY + svHeight >= totalHeight - 8
+        wrap.visibility = if (atBottom) View.VISIBLE else View.GONE
     }
 
     private fun loadTransactions(
@@ -107,10 +129,9 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
         tvActiveCountBadge: TextView,
         tvNoActiveBorrows: TextView,
         tvNoHistory: TextView,
-        historyPaginationWrap: LinearLayout,
         tvHistoryPageInfo: TextView,
-        btnHistoryPrev: ImageButton,
-        btnHistoryNext: ImageButton
+        btnHistoryPrev: ImageView,
+        btnHistoryNext: ImageView
     ) {
         progressDashboard.visibility = View.VISIBLE
         transactionRepository.getUserTransactions { result ->
@@ -132,7 +153,6 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
                             .sortedByDescending { it.borrowDate }
 
                         val active = mapped.filter { it.status.equals("ACTIVE", ignoreCase = true) }
-                        // History now includes all transactions, even ACTIVE ones.
                         allHistoryTransactions = mapped
                         currentHistoryPage = 0
 
@@ -142,8 +162,7 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
 
                         activeAdapter.submitList(active)
                         renderHistoryPage(tvNoHistory, tvHistoryPageInfo, btnHistoryPrev, btnHistoryNext)
-                        historyPaginationWrap.visibility =
-                            if (allHistoryTransactions.isEmpty()) View.GONE else View.VISIBLE
+                        updatePaginationVisibility()
 
                         tvNoActiveBorrows.visibility = if (active.isEmpty()) View.VISIBLE else View.GONE
                     }
@@ -157,7 +176,7 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
                     is UserTransactionsResult.Error -> {
                         tvNoActiveBorrows.visibility = View.VISIBLE
                         tvNoHistory.visibility = View.VISIBLE
-                        historyPaginationWrap.visibility = View.GONE
+                        historyPaginationWrap?.visibility = View.GONE
                         tvNoActiveBorrows.text = result.message
                         tvNoHistory.text = "Unable to load history"
                     }
@@ -169,8 +188,8 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
     private fun renderHistoryPage(
         tvNoHistory: TextView,
         tvHistoryPageInfo: TextView,
-        btnHistoryPrev: ImageButton,
-        btnHistoryNext: ImageButton
+        btnHistoryPrev: ImageView,
+        btnHistoryNext: ImageView
     ) {
         if (allHistoryTransactions.isEmpty()) {
             historyAdapter.submitList(emptyList())

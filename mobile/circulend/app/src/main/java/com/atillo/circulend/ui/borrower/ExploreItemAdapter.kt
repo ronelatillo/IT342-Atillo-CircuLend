@@ -1,11 +1,11 @@
 package com.atillo.circulend.ui.borrower
 
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.atillo.circulend.R
 import com.bumptech.glide.Glide
@@ -48,22 +48,49 @@ class ExploreItemAdapter(
     ) : RecyclerView.ViewHolder(view) {
         private val ivItem: ImageView = view.findViewById(R.id.ivItem)
         private val tvItemName: TextView = view.findViewById(R.id.tvItemName)
+//        private val ivCategoryIcon: ImageView = view.findViewById(R.id.ivExploreCategoryIcon)
         private val tvCategory: TextView = view.findViewById(R.id.tvCategory)
+        private val statusBadge: View = view.findViewById(R.id.statusBadge)
+        private val ivStatusIcon: ImageView = view.findViewById(R.id.ivExploreStatusIcon)
         private val tvStatus: TextView = view.findViewById(R.id.tvStatus)
         private val btnViewDetails: View = view.findViewById(R.id.btnViewDetails)
 
         fun bind(item: ExploreItemUi) {
             tvItemName.text = item.name
-            tvCategory.text = item.category
-            tvStatus.text = item.status
+            tvCategory.text = item.category.uppercase()
+            tvStatus.text = if (item.status.equals("AVAILABLE", ignoreCase = true)) {
+                "Available"
+            } else {
+                "Borrowed"
+            }
 
             val isAvailable = item.status.equals("AVAILABLE", ignoreCase = true)
-            tvStatus.setTextColor(
-                ContextCompat.getColor(
-                    itemView.context,
-                    if (isAvailable) android.R.color.holo_green_dark else android.R.color.holo_red_dark
-                )
+            tvStatus.setTextColor(Color.WHITE)
+            statusBadge.setBackgroundResource(
+                if (isAvailable) R.drawable.bg_status_circle else R.drawable.bg_status_circle_borrowed
             )
+            ivStatusIcon.setImageResource(
+                if (isAvailable) R.drawable.check else R.drawable.borrowedicon
+            )
+            ivStatusIcon.setColorFilter(Color.WHITE)
+
+//            val categoryIcon = when (item.categoryId) {
+//                1L -> R.drawable.electronics
+//                2L -> R.drawable.sportsimage
+//                3L -> R.drawable.technology
+//                4L -> R.drawable.exercise
+//                5L -> R.drawable.instruments
+//                else -> when (item.category.trim().lowercase()) {
+//                    "electronics" -> R.drawable.electronics
+//                    "sports" -> R.drawable.sportsimage
+//                    "technology" -> R.drawable.technology
+//                    "exercise" -> R.drawable.exercise
+//                    "instruments" -> R.drawable.instruments
+//                    else -> android.R.drawable.ic_menu_info_details
+//                }
+//            }
+//            ivCategoryIcon.setImageResource(categoryIcon)
+//            ivCategoryIcon.setColorFilter(Color.parseColor("#8A8A8A"))
 
             Glide.with(itemView.context)
                 .load(item.imageUrl)

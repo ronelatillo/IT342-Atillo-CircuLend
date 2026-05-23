@@ -1,6 +1,7 @@
 package com.atillo.circulend.ui.borrower
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -48,19 +49,30 @@ class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
         val ivImage = view.findViewById<ImageView>(R.id.ivDetailImage)
         val tvName = view.findViewById<TextView>(R.id.tvDetailName)
         val tvStatus = view.findViewById<TextView>(R.id.tvDetailStatus)
+        val ivStatusIcon = view.findViewById<ImageView>(R.id.ivDetailStatusIcon)
         val tvCategory = view.findViewById<TextView>(R.id.tvDetailCategory)
         val tvDescription = view.findViewById<TextView>(R.id.tvDetailDescription)
         val btnBorrow = view.findViewById<Button>(R.id.btnBorrow)
         val tvSeeAllSimilar = view.findViewById<TextView>(R.id.tvSeeAllSimilar)
         val rvSimilarItems = view.findViewById<RecyclerView>(R.id.rvSimilarItems)
         val tvNoSimilarItems = view.findViewById<TextView>(R.id.tvNoSimilarItems)
+        val ivCategoryIcon = view.findViewById<ImageView>(R.id.ivDetailCategoryIcon)
+
+
+
+
 
         btnBack.setOnClickListener {
             parentFragmentManager.popBackStack()
         }
 
         tvName.text = item.name
-        tvStatus.text = item.status.uppercase()
+        val isAvailable = item.status.equals("AVAILABLE", ignoreCase = true)
+        tvStatus.text = if (isAvailable) "AVAILABLE" else "BORROWED"
+        ivStatusIcon.setImageResource(
+            if (isAvailable) R.drawable.checkincircle else R.drawable.borrowedicon
+        )
+        ivStatusIcon.setColorFilter(Color.BLACK)
         tvCategory.text = item.category
         tvDescription.text = item.description?.ifBlank { "No description available." }
             ?: "No description available."
@@ -72,12 +84,12 @@ class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
             .centerCrop()
             .into(ivImage)
 
-        val available = item.status.equals("AVAILABLE", ignoreCase = true)
-        btnBorrow.isEnabled = available
+        btnBorrow.isEnabled = isAvailable
 
         rvSimilarItems.layoutManager =
             LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         rvSimilarItems.adapter = similarAdapter
+
 
         tvSeeAllSimilar.setOnClickListener {
             parentFragmentManager.popBackStack()
@@ -101,6 +113,26 @@ class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
                 bundleOf("ok" to true)
             )
             parentFragmentManager.popBackStack()
+        }
+
+        ivCategoryIcon.setImageResource(categoryIconRes(item.categoryId, item.category))
+    }
+
+    private fun categoryIconRes(categoryId: Long?, categoryName: String): Int {
+        return when (categoryId) {
+            1L -> R.drawable.electronics
+            2L -> R.drawable.sportsimage
+            3L -> R.drawable.technology
+            4L -> R.drawable.exercise
+            5L -> R.drawable.instruments
+            else -> when (categoryName.trim().lowercase()) {
+                "electronics" -> R.drawable.electronics
+                "sports" -> R.drawable.sportsimage
+                "technology" -> R.drawable.technology
+                "exercise" -> R.drawable.exercise
+                "instruments" -> R.drawable.instruments
+                else -> R.drawable.logo // generic fallback icon
+            }
         }
     }
 
