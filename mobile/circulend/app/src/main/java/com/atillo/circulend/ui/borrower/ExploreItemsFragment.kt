@@ -128,11 +128,11 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
                 setTextColor(AppCompatResources.getColorStateList(context, R.color.chip_category_text))
 
                 val iconRes = when (option.id) {
-                    1L -> android.R.drawable.ic_menu_manage      // Electronics
-                    2L -> android.R.drawable.ic_menu_compass     // Sports
-                    3L -> android.R.drawable.ic_menu_info_details // Technology
-                    4L -> android.R.drawable.ic_media_play       // Exercise
-                    5L -> android.R.drawable.ic_btn_speak_now    // Instruments
+                    1L -> R.drawable.electronics      // Electronics
+                    2L -> R.drawable.sportsimage     // Sports
+                    3L -> R.drawable.technology // Technology
+                    4L -> R.drawable.exercise       // Exercise
+                    5L -> R.drawable.instruments    // Instruments
                     else -> null
                 }
 
@@ -156,17 +156,46 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
     }
 
     private fun setupStatusChips() {
-        chipStatus.setOnCheckedStateChangeListener { group, checkedIds ->
-            if (checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
+        chipStatus.removeAllViews()
 
-            val checkedChip = group.findViewById<Chip>(checkedIds.first())
-            selectedStatus = when (checkedChip.text.toString().uppercase()) {
-                "ALL" -> null
-                "AVAILABLE" -> "AVAILABLE"
-                "BORROWED" -> "BORROWED"
-                else -> null
+        data class StatusOption(val label: String, val value: String?, val iconRes: Int?)
+        val statusOptions = listOf(
+            StatusOption("All", null, null),
+            StatusOption("Available", "AVAILABLE", R.drawable.check),
+            StatusOption("Borrowed", "BORROWED", R.drawable.borrowedicon)
+        )
+
+        statusOptions.forEachIndexed { index, option ->
+            val chip = Chip(requireContext()).apply {
+                text = option.label
+                isCheckable = true
+                id = View.generateViewId()
+                isChecked = index == 0
+                isCheckedIconVisible = false
+
+                // Match category filter visuals and selected/unselected states.
+                setChipBackgroundColorResource(R.color.chip_category_bg)
+                setChipStrokeColorResource(R.color.chip_category_stroke)
+                chipStrokeWidth = resources.displayMetrics.density
+                setTextColor(AppCompatResources.getColorStateList(context, R.color.chip_category_text))
+
+                if (option.iconRes != null) {
+                    chipIcon = AppCompatResources.getDrawable(context, option.iconRes)
+                    isChipIconVisible = true
+                    setChipIconTintResource(R.color.chip_category_icon_tint)
+                    chipIconSize = 16f * resources.displayMetrics.density
+                    iconStartPadding = 5f * resources.displayMetrics.density
+                } else {
+                    chipIcon = null
+                    isChipIconVisible = false
+                }
             }
-            loadItems(resetPage = true)
+
+            chip.setOnClickListener {
+                selectedStatus = option.value
+                loadItems(resetPage = true)
+            }
+            chipStatus.addView(chip)
         }
     }
 
@@ -277,14 +306,14 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
         tokens.forEach { token ->
             val view = TextView(requireContext()).apply {
                 text = if (token == -1) "..." else token.toString()
-                textSize = 18f
+                textSize = 16f
                 gravity = android.view.Gravity.CENTER
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
             }
 
             val params = LinearLayout.LayoutParams(
-                if (token == currentDisplay) dpToPx(62) else LinearLayout.LayoutParams.WRAP_CONTENT,
-                dpToPx(56)
+                if (token == currentDisplay) dpToPx(40) else LinearLayout.LayoutParams.WRAP_CONTENT,
+                dpToPx(36)
             )
             params.marginStart = dpToPx(6)
             params.marginEnd = dpToPx(6)
