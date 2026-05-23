@@ -15,6 +15,8 @@ import com.atillo.circulend.R
 import com.atillo.circulend.data.repository.TransactionRepository
 import com.atillo.circulend.data.repository.UserTransactionsResult
 import com.atillo.circulend.ui.auth.LoginActivity
+import com.atillo.circulend.ui.main.MainContainerActivity
+import com.atillo.circulend.util.HeaderProfileBinder
 import com.atillo.circulend.util.SessionManager
 
 class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
@@ -32,12 +34,15 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
     private val historyAdapter = TransactionHistoryAdapter()
     private var allHistoryTransactions: List<DashboardTransactionUi> = emptyList()
     private var currentHistoryPage = 0
+    private lateinit var sessionManager: SessionManager
 
     private var historyPaginationWrap: LinearLayout? = null
     private var scrollViewDashboard: ScrollView? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        sessionManager = SessionManager(requireContext())
+        HeaderProfileBinder.bind(view, sessionManager)
 
         val tvActiveCount = view.findViewById<TextView>(R.id.tvActiveCount)
         val tvHistoryCount = view.findViewById<TextView>(R.id.tvHistoryCount)
@@ -46,6 +51,7 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
         val tvNoHistory = view.findViewById<TextView>(R.id.tvNoHistory)
         val btnHistoryPrev = view.findViewById<ImageView>(R.id.btnHistoryPrev)
         val btnHistoryNext = view.findViewById<ImageView>(R.id.btnHistoryNext)
+        val profileContainer = view.findViewById<View>(R.id.profileContainer)
         val tvHistoryPageInfo = view.findViewById<TextView>(R.id.tvHistoryPageInfo)
         val progressDashboard = view.findViewById<ProgressBar>(R.id.progressDashboard)
         val rvActiveBorrows = view.findViewById<RecyclerView>(R.id.rvActiveBorrows)
@@ -77,6 +83,9 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
         scrollViewDashboard?.viewTreeObserver?.addOnScrollChangedListener {
             updatePaginationVisibility()
         }
+        profileContainer.setOnClickListener {
+            (activity as? MainContainerActivity)?.openProfileFromHeader()
+        }
 
         parentFragmentManager.setFragmentResultListener(
             ReturnItemBottomSheetFragment.RESULT_KEY,
@@ -106,6 +115,11 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
             btnHistoryPrev,
             btnHistoryNext
         )
+    }
+
+    override fun onResume() {
+        super.onResume()
+        view?.let { HeaderProfileBinder.bind(it, sessionManager) }
     }
 
     private fun updatePaginationVisibility() {

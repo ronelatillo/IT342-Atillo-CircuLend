@@ -5,5 +5,7 @@ import org.springframework.web.multipart.MultipartFile;
 public interface FileStorageService {
     String uploadItemImage(MultipartFile file);
 
+    String uploadProfileImage(MultipartFile file);
+
     void deleteByUrl(String url);
 }

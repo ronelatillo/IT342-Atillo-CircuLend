@@ -54,6 +54,9 @@ public class User {
     @Column(name = "google_sub", unique = true, length = 255)
     private String googleSub;
 
+    @Column(name = "avatar_url", length = 700)
+    private String avatarUrl;
+
     // Email verification fields (for LOCAL auth)
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified = false;

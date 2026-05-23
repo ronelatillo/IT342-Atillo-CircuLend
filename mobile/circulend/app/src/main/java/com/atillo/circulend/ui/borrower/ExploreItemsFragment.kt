@@ -24,6 +24,8 @@ import com.atillo.circulend.R
 import com.atillo.circulend.data.repository.CatalogResult
 import com.atillo.circulend.data.repository.ItemRepository
 import com.atillo.circulend.ui.auth.LoginActivity
+import com.atillo.circulend.ui.main.MainContainerActivity
+import com.atillo.circulend.util.HeaderProfileBinder
 import com.atillo.circulend.util.SessionManager
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -51,6 +53,7 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
     private lateinit var btnPrev: ImageView
     private lateinit var btnNext: ImageView
     private lateinit var paginationBar: LinearLayout
+    private lateinit var sessionManager: SessionManager
 
     private val adapter = ExploreItemAdapter { item ->
         parentFragmentManager.beginTransaction()
@@ -74,9 +77,7 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-
-
+        sessionManager = SessionManager(requireContext())
         swipeRefresh = view.findViewById(R.id.swipeRefresh)
         rv = view.findViewById(R.id.rvExploreItems)
         etSearch = view.findViewById(R.id.etSearch)
@@ -87,6 +88,8 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
         btnPrev = view.findViewById(R.id.btnPrevPage)
         btnNext = view.findViewById(R.id.btnNextPage)
         paginationBar = view.findViewById(R.id.paginationBar)
+        val profileContainer = view.findViewById<View>(R.id.profileContainer)
+        HeaderProfileBinder.bind(view, sessionManager)
 
         rv.layoutManager = GridLayoutManager(requireContext(), 2)
         rv.adapter = adapter
@@ -97,8 +100,16 @@ class ExploreItemsFragment : Fragment(R.layout.fragment_explore_items) {
         setupPagination()
         setupDetailsBorrowResultListener()
         swipeRefresh.setOnRefreshListener { loadItems(resetPage = false) }
+        profileContainer.setOnClickListener {
+            (activity as? MainContainerActivity)?.openProfileFromHeader()
+        }
 
         loadItems(resetPage = true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        view?.let { HeaderProfileBinder.bind(it, sessionManager) }
     }
 
     private fun setupDetailsBorrowResultListener() {

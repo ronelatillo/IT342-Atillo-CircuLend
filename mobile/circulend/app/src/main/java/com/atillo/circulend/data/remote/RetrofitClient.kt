@@ -10,7 +10,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
-    private const val BASE_URL = "http://192.168.254.133:8080/"
+    const val BASE_URL = "http://192.168.254.158:8080/"
 
     private lateinit var sessionManager: SessionManager
 

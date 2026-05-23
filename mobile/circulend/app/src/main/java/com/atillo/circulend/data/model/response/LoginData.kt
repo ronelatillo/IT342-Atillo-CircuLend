@@ -12,5 +12,7 @@ data class UserDto(
     @SerializedName("firstname") val firstName: String,
     @SerializedName("lastname") val lastName: String,
     val email: String,
-    val role: String
+    val role: String,
+    val authProvider: String? = null,
+    val avatarUrl: String? = null
 )
