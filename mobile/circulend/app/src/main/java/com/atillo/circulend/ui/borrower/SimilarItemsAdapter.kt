@@ -1,9 +1,11 @@
 package com.atillo.circulend.ui.borrower
 
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.atillo.circulend.R
@@ -37,13 +39,25 @@ class SimilarItemsAdapter(
         private val ivImage: ImageView = view.findViewById(R.id.ivSimilarImage)
         private val tvName: TextView = view.findViewById(R.id.tvSimilarName)
         private val tvCategory: TextView = view.findViewById(R.id.tvSimilarCategory)
+        private val statusBadge: LinearLayout = view.findViewById(R.id.statusBadgeSimilar)
+        private val ivStatusIcon: ImageView = view.findViewById(R.id.ivSimilarStatusIcon)
         private val tvStatus: TextView = view.findViewById(R.id.tvSimilarStatus)
-        private val btnView: TextView = view.findViewById(R.id.btnSimilarViewDetails)
+        private val btnView: View = view.findViewById(R.id.btnSimilarViewDetails)
 
         fun bind(item: ExploreItemUi) {
             tvName.text = item.name
-            tvCategory.text = item.category
-            tvStatus.text = item.status
+            tvCategory.text = item.category.uppercase()
+
+            val isAvailable = item.status.equals("AVAILABLE", ignoreCase = true)
+            tvStatus.text = if (isAvailable) "Available" else "Borrowed"
+            tvStatus.setTextColor(Color.WHITE)
+            statusBadge.setBackgroundResource(
+                if (isAvailable) R.drawable.bg_status_circle else R.drawable.bg_status_circle_borrowed
+            )
+            ivStatusIcon.setImageResource(
+                if (isAvailable) R.drawable.check else R.drawable.borrowedicon
+            )
+            ivStatusIcon.setColorFilter(Color.WHITE)
 
             Glide.with(itemView.context)
                 .load(item.imageUrl)

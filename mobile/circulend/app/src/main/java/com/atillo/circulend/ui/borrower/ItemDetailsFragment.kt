@@ -54,6 +54,11 @@ class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
         val tvSeeAllSimilar = view.findViewById<TextView>(R.id.tvSeeAllSimilar)
         val rvSimilarItems = view.findViewById<RecyclerView>(R.id.rvSimilarItems)
         val tvNoSimilarItems = view.findViewById<TextView>(R.id.tvNoSimilarItems)
+        val ivCategoryIcon = view.findViewById<ImageView>(R.id.ivDetailCategoryIcon)
+
+
+
+
 
         btnBack.setOnClickListener {
             parentFragmentManager.popBackStack()
@@ -79,6 +84,7 @@ class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
             LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         rvSimilarItems.adapter = similarAdapter
 
+
         tvSeeAllSimilar.setOnClickListener {
             parentFragmentManager.popBackStack()
         }
@@ -101,6 +107,26 @@ class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
                 bundleOf("ok" to true)
             )
             parentFragmentManager.popBackStack()
+        }
+
+        ivCategoryIcon.setImageResource(categoryIconRes(item.categoryId, item.category))
+    }
+
+    private fun categoryIconRes(categoryId: Long?, categoryName: String): Int {
+        return when (categoryId) {
+            1L -> R.drawable.electronics
+            2L -> R.drawable.sportsimage
+            3L -> R.drawable.technology
+            4L -> R.drawable.exercise
+            5L -> R.drawable.instruments
+            else -> when (categoryName.trim().lowercase()) {
+                "electronics" -> R.drawable.electronics
+                "sports" -> R.drawable.sportsimage
+                "technology" -> R.drawable.technology
+                "exercise" -> R.drawable.exercise
+                "instruments" -> R.drawable.instruments
+                else -> R.drawable.logo // generic fallback icon
+            }
         }
     }
 
