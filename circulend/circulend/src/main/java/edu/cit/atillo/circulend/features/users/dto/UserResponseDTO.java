@@ -2,6 +2,7 @@ package edu.cit.atillo.circulend.features.users.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import edu.cit.atillo.circulend.entity.User;
+import edu.cit.atillo.circulend.entity.enums.AuthProvider;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -29,6 +30,12 @@ public class UserResponseDTO {
     @JsonProperty("role")
     private String role;
 
+    @JsonProperty("authProvider")
+    private AuthProvider authProvider;
+
+    @JsonProperty("avatarUrl")
+    private String avatarUrl;
+
     @JsonProperty("createdAt")
     private LocalDateTime createdAt;
 
@@ -40,6 +47,8 @@ public class UserResponseDTO {
         dto.setLastName(user.getLastName());
         dto.setEmail(user.getEmail());
         dto.setRole(user.getRole().name());
+        dto.setAuthProvider(user.getAuthProvider());
+        dto.setAvatarUrl(user.getAvatarUrl());
         dto.setCreatedAt(user.getCreatedAt());
         return dto;
     }

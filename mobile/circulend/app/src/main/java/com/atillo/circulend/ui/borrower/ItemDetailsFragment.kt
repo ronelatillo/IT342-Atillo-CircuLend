@@ -16,11 +16,14 @@ import com.atillo.circulend.R
 import com.atillo.circulend.data.repository.CatalogResult
 import com.atillo.circulend.data.repository.ItemRepository
 import com.atillo.circulend.ui.auth.LoginActivity
+import com.atillo.circulend.ui.main.MainContainerActivity
+import com.atillo.circulend.util.HeaderProfileBinder
 import com.atillo.circulend.util.SessionManager
 import com.bumptech.glide.Glide
 
 class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
     private lateinit var item: ExploreItemUi
+    private lateinit var sessionManager: SessionManager
     private val itemRepository = ItemRepository()
     private val similarAdapter = SimilarItemsAdapter { selected ->
         parentFragmentManager.beginTransaction()
@@ -31,6 +34,8 @@ class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        sessionManager = SessionManager(requireContext())
+        HeaderProfileBinder.bind(view, sessionManager)
 
         item = ExploreItemUi(
             itemId = requireArguments().getLong(ARG_ITEM_ID),
@@ -46,6 +51,7 @@ class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
         )
 
         val btnBack = view.findViewById<ImageButton>(R.id.btnBack)
+        val profileContainer = view.findViewById<View>(R.id.profileContainer)
         val ivImage = view.findViewById<ImageView>(R.id.ivDetailImage)
         val tvName = view.findViewById<TextView>(R.id.tvDetailName)
         val tvStatus = view.findViewById<TextView>(R.id.tvDetailStatus)
@@ -64,6 +70,9 @@ class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
 
         btnBack.setOnClickListener {
             parentFragmentManager.popBackStack()
+        }
+        profileContainer.setOnClickListener {
+            (activity as? MainContainerActivity)?.openProfileFromHeader()
         }
 
         tvName.text = item.name
@@ -116,6 +125,11 @@ class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
         }
 
         ivCategoryIcon.setImageResource(categoryIconRes(item.categoryId, item.category))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        view?.let { HeaderProfileBinder.bind(it, sessionManager) }
     }
 
     private fun categoryIconRes(categoryId: Long?, categoryName: String): Int {

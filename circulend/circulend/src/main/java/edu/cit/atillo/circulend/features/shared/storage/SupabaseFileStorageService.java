@@ -31,13 +31,22 @@ public class SupabaseFileStorageService implements FileStorageService {
 
     @Override
     public String uploadItemImage(MultipartFile file) {
+        return uploadToFolder(file, "items");
+    }
+
+    @Override
+    public String uploadProfileImage(MultipartFile file) {
+        return uploadToFolder(file, "profiles");
+    }
+
+    private String uploadToFolder(MultipartFile file, String folder) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image file is required");
         }
 
         String contentType = file.getContentType();
         String ext = extensionFromContentType(contentType);
-        String objectPath = "items/" + UUID.randomUUID() + "." + ext;
+        String objectPath = folder + "/" + UUID.randomUUID() + "." + ext;
 
         String base = trimTrailingSlash(supabaseUrl);
         String uploadUrl = base + "/storage/v1/object/" + bucket + "/" + objectPath;

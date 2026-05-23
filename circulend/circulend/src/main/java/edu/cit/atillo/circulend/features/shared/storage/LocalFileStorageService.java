@@ -18,10 +18,22 @@ import java.util.UUID;
 public class LocalFileStorageService implements FileStorageService {
 
     @Value("${app.upload.dir:uploads/items}")
-    private String uploadDir;
+    private String itemUploadDir;
+
+    @Value("${app.upload.profile-dir:uploads/profiles}")
+    private String profileUploadDir;
 
     @Override
     public String uploadItemImage(MultipartFile file) {
+        return uploadToDirectory(file, itemUploadDir, "/uploads/items/");
+    }
+
+    @Override
+    public String uploadProfileImage(MultipartFile file) {
+        return uploadToDirectory(file, profileUploadDir, "/uploads/profiles/");
+    }
+
+    private String uploadToDirectory(MultipartFile file, String targetDir, String publicPrefix) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image file is required");
         }
@@ -30,11 +42,11 @@ public class LocalFileStorageService implements FileStorageService {
         String filename = UUID.randomUUID() + "." + ext;
 
         try {
-            Path dir = Paths.get(uploadDir);
+            Path dir = Paths.get(targetDir);
             Files.createDirectories(dir);
             Path target = dir.resolve(filename).normalize();
             file.transferTo(target);
-            return "/uploads/items/" + filename;
+            return publicPrefix + filename;
         } catch (IOException ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save image");
         }
@@ -43,13 +55,17 @@ public class LocalFileStorageService implements FileStorageService {
     @Override
     public void deleteByUrl(String url) {
         if (url == null || url.isBlank()) return;
-        if (!url.startsWith("/uploads/items/")) return;
+        if (url.startsWith("/uploads/items/")) {
+            deleteLocalFile(itemUploadDir, url.substring("/uploads/items/".length()));
+        } else if (url.startsWith("/uploads/profiles/")) {
+            deleteLocalFile(profileUploadDir, url.substring("/uploads/profiles/".length()));
+        }
+    }
 
-        String filename = url.substring("/uploads/items/".length());
+    private void deleteLocalFile(String rootDir, String filename) {
         if (filename.isBlank()) return;
-
         try {
-            Path target = Paths.get(uploadDir).resolve(filename).normalize();
+            Path target = Paths.get(rootDir).resolve(filename).normalize();
             Files.deleteIfExists(target);
         } catch (IOException ignored) {
             // best-effort cleanup only

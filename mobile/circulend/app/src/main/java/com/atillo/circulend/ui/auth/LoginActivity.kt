@@ -77,10 +77,9 @@ class LoginActivity : AppCompatActivity() {
                 val body = response.body()
                 if (response.isSuccessful && body?.success == true && body.data != null) {
                     val token = body.data.accessToken
-                    val role = body.data.user.role
 
                     sessionManager.saveToken(token)
-                    sessionManager.saveRole(role)
+                    sessionManager.saveUser(body.data.user)
 
                     Toast.makeText(this@LoginActivity, "Login successful", Toast.LENGTH_SHORT).show()
 
