@@ -18,6 +18,7 @@ import com.atillo.circulend.ui.auth.LoginActivity
 import com.atillo.circulend.ui.main.MainContainerActivity
 import com.atillo.circulend.util.HeaderProfileBinder
 import com.atillo.circulend.util.SessionManager
+import java.time.LocalDateTime
 
 class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
     private companion object {
@@ -45,6 +46,7 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
         HeaderProfileBinder.bind(view, sessionManager)
 
         val tvActiveCount = view.findViewById<TextView>(R.id.tvActiveCount)
+        val tvOverDueCount = view.findViewById<TextView>(R.id.tvOverDueCount)
         val tvHistoryCount = view.findViewById<TextView>(R.id.tvHistoryCount)
         val tvActiveCountBadge = view.findViewById<TextView>(R.id.tvActiveCountBadge)
         val tvNoActiveBorrows = view.findViewById<TextView>(R.id.tvNoActiveBorrows)
@@ -94,6 +96,7 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
             loadTransactions(
                 progressDashboard,
                 tvActiveCount,
+                tvOverDueCount,
                 tvHistoryCount,
                 tvActiveCountBadge,
                 tvNoActiveBorrows,
@@ -107,6 +110,7 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
         loadTransactions(
             progressDashboard,
             tvActiveCount,
+            tvOverDueCount,
             tvHistoryCount,
             tvActiveCountBadge,
             tvNoActiveBorrows,
@@ -139,6 +143,7 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
     private fun loadTransactions(
         progressDashboard: ProgressBar,
         tvActiveCount: TextView,
+        tvOverDueCount: TextView,
         tvHistoryCount: TextView,
         tvActiveCountBadge: TextView,
         tvNoActiveBorrows: TextView,
@@ -168,10 +173,12 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
                             .sortedByDescending { it.borrowDate }
 
                         val active = mapped.filter { it.status.equals("ACTIVE", ignoreCase = true) }
+                        val overdueCount = active.count { it.isPastDue() }
                         allHistoryTransactions = mapped
                         currentHistoryPage = 0
 
                         tvActiveCount.text = active.size.toString()
+                        tvOverDueCount.text = overdueCount.toString()
                         tvHistoryCount.text = allHistoryTransactions.size.toString()
                         tvActiveCountBadge.text = "${active.size} items"
 
@@ -192,11 +199,24 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
                         tvNoActiveBorrows.visibility = View.VISIBLE
                         tvNoHistory.visibility = View.VISIBLE
                         historyPaginationWrap?.visibility = View.GONE
+                        tvOverDueCount.text = "0"
                         tvNoActiveBorrows.text = result.message
                         tvNoHistory.text = "Unable to load history"
                     }
                 }
             }
+        }
+    }
+
+    private fun DashboardTransactionUi.isPastDue(): Boolean {
+        val rawDue = dueDate ?: return false
+        if (!status.equals("ACTIVE", ignoreCase = true)) return false
+        return try {
+            val normalized = rawDue.replace(" ", "T")
+            val due = LocalDateTime.parse(normalized.substring(0, 19))
+            due.isBefore(LocalDateTime.now())
+        } catch (_: Exception) {
+            false
         }
     }
 
