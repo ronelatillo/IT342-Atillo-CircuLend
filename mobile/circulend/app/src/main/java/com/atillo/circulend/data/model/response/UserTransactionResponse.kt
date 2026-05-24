@@ -7,6 +7,7 @@ data class UserTransactionResponse(
     val itemName: String,
     val assetTag: String,
     val borrowDate: String,
+    val dueDate: String?,
     val returnDate: String?,
     val status: String,
     val borrowerEmail: String?,

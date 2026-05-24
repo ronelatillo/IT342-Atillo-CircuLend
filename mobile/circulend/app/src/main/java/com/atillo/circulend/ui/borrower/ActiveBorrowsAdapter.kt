@@ -19,6 +19,7 @@ data class DashboardTransactionUi(
     val itemName: String,
     val assetTag: String,
     val borrowDate: String,
+    val dueDate: String?,
     val returnDate: String?,
     val status: String
 )
@@ -55,7 +56,16 @@ class ActiveBorrowsAdapter(
 
         fun bind(item: DashboardTransactionUi) {
             tvBorrowItemName.text = item.itemName
-            tvBorrowMeta.text = "Borrowed: ${formatDate(item.borrowDate)}"
+            val dueDateText = item.dueDate?.let { formatDate(it) } ?: "—"
+            val overdue = item.status.equals("ACTIVE", ignoreCase = true) && item.isPastDue()
+            tvBorrowMeta.text = if (overdue) {
+                "Borrowed: ${formatDate(item.borrowDate)} • Overdue since: $dueDateText"
+            } else {
+                "Borrowed: ${formatDate(item.borrowDate)} • Due: $dueDateText"
+            }
+            tvBorrowMeta.setTextColor(
+                if (overdue) 0xFFC62828.toInt() else 0xFF7A7E85.toInt()
+            )
 
             Glide.with(itemView.context)
                 .load("https://picsum.photos/seed/dashboard-${item.itemId}/200/200")
@@ -74,6 +84,17 @@ class ActiveBorrowsAdapter(
                 dt.format(DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.US))
             } catch (_: Exception) {
                 raw
+            }
+        }
+
+        private fun DashboardTransactionUi.isPastDue(): Boolean {
+            val rawDue = dueDate ?: return false
+            return try {
+                val normalized = rawDue.replace(" ", "T")
+                val due = LocalDateTime.parse(normalized.substring(0, 19))
+                due.isBefore(LocalDateTime.now())
+            } catch (_: Exception) {
+                false
             }
         }
     }

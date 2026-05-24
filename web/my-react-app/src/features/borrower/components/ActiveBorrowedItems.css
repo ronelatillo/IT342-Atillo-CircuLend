@@ -71,6 +71,11 @@
   font-size: 0.85rem;
 }
 
+.item-date-overdue {
+  color: #c0392b;
+  font-weight: 700;
+}
+
 /* ── Return Button ───────────────────────────────────────── */
 .btn-return {
   flex-shrink: 0;

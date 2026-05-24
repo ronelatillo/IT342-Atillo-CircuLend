@@ -5,5 +5,6 @@ data class BorrowResponse(
     val itemId: Long,
     val itemName: String,
     val borrowDate: String,
+    val dueDate: String,
     val status: String
 )

@@ -160,6 +160,7 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
                                 itemName = it.itemName,
                                 assetTag = it.assetTag,
                                 borrowDate = it.borrowDate,
+                                dueDate = it.dueDate,
                                 returnDate = it.returnDate,
                                 status = it.status
                             )
