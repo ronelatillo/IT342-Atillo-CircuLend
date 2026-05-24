@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { getApiClient } from "@/shared/api/client/ApiClientSingleton";
 import usersIcon from "@/assets/user.png"
+import userIcon from "@/assets/user.png";
+
+const resolveAvatarUrl = (avatarUrl) => {
+  if (!avatarUrl) return "";
+  if (/^https?:\/\//i.test(avatarUrl)) return avatarUrl;
+  const base = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+  return `${base.replace(/\/$/, "")}${avatarUrl.startsWith("/") ? "" : "/"}${avatarUrl}`;
+};
 
 const UserManagementTable = () => {
   const [users, setUsers] = useState([]);
@@ -80,7 +88,16 @@ const UserManagementTable = () => {
               const fullName = `${user.firstname || ""} ${user.lastname || ""}`.trim();
               return (
                 <tr key={user.userId}>
-                  <td>{fullName || "—"}</td>
+                  <td>
+                    <div className="admin-user-cell">
+                      <img
+                        src={resolveAvatarUrl(user.avatarUrl) || userIcon}
+                        alt={fullName || "User"}
+                        className="admin-user-avatar"
+                      />
+                      <span>{fullName || "—"}</span>
+                    </div>
+                  </td>
                   <td>{user.email || "—"}</td>
                   <td>{user.role || "—"}</td>
                   <td>

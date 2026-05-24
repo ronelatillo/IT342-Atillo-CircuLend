@@ -107,6 +107,22 @@
   border-top: 1px solid #edf2f7;
 }
 
+.admin-user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.admin-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #d8e1ea;
+  background: #f8fafc;
+}
+
 .badge {
   padding: 4px 12px;
   border-radius: 20px;

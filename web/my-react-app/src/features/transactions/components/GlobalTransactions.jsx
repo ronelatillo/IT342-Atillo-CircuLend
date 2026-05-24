@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getApiClient } from "@/shared/api/client/ApiClientSingleton";
 import transaction from "@/assets/black-transaction.png"
+import userIcon from "@/assets/user.png";
 
 const formatDate = (value) => {
   if (!value) return "—";
@@ -12,6 +13,13 @@ const isOverdue = (tx) => {
   if (String(tx?.status).toUpperCase() !== "ACTIVE" || !tx?.dueDate) return false;
   const due = new Date(tx.dueDate);
   return !Number.isNaN(due.getTime()) && due.getTime() < Date.now();
+};
+
+const resolveAvatarUrl = (avatarUrl) => {
+  if (!avatarUrl) return "";
+  if (/^https?:\/\//i.test(avatarUrl)) return avatarUrl;
+  const base = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+  return `${base.replace(/\/$/, "")}${avatarUrl.startsWith("/") ? "" : "/"}${avatarUrl}`;
 };
 
 const GlobalTransactions = () => {
@@ -94,7 +102,16 @@ const GlobalTransactions = () => {
               !error &&
               transactions.map((tx) => (
                 <tr key={tx.transactionId}>
-                  <td>{tx.borrowerName || tx.borrowerEmail || "—"}</td>
+                  <td>
+                    <div className="admin-user-cell">
+                      <img
+                        src={resolveAvatarUrl(tx.borrowerAvatarUrl) || userIcon}
+                        alt={tx.borrowerName || tx.borrowerEmail || "Borrower"}
+                        className="admin-user-avatar"
+                      />
+                      <span>{tx.borrowerName || tx.borrowerEmail || "—"}</span>
+                    </div>
+                  </td>
                   <td>{tx.itemName}</td>
                   <td>{formatDate(tx.borrowDate)}</td>
                   <td>{formatDate(tx.dueDate)}</td>

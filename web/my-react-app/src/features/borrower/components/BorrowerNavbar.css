@@ -41,8 +41,10 @@
 }
 
 .borrower-nav-user {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .borrower-nav-chevron {
@@ -122,6 +124,23 @@
 
 .borrower-logout-btn:hover {
   background: #fed7d7;
+}
+
+.borrower-profile-btn {
+  width: 100%;
+  border: none;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.borrower-profile-btn:hover {
+  background: #edf2f7;
 }
 
 @media (max-width: 900px) {

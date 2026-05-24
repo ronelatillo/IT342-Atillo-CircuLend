@@ -19,4 +19,5 @@ public class UserTransactionDTO {
     private String status;
     private String borrowerEmail;
     private String borrowerName;
+    private String borrowerAvatarUrl;
 }

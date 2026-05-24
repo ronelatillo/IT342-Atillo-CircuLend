@@ -40,8 +40,9 @@ export default function ItemDetailPage() {
 
   // Borrow modal states
   const [showBorrowModal, setShowBorrowModal] = useState(false);
-  const [borrowStep, setBorrowStep] = useState(1); // 1 = summary input, 2 = confirm
   const [assetTagInput, setAssetTagInput] = useState("");
+  const [borrowPurpose, setBorrowPurpose] = useState("");
+  const [borrowAgreementChecked, setBorrowAgreementChecked] = useState(false);
   const [borrowSubmitting, setBorrowSubmitting] = useState(false);
   const [borrowMessage, setBorrowMessage] = useState("");
 
@@ -95,33 +96,33 @@ export default function ItemDetailPage() {
   }, [id]);
 
   const openBorrowModal = () => {
-    setBorrowStep(1);
     setBorrowMessage("");
     setAssetTagInput("");
+    setBorrowPurpose("");
+    setBorrowAgreementChecked(false);
     setShowBorrowModal(true);
   };
 
   const closeBorrowModal = () => {
     setShowBorrowModal(false);
-    setBorrowStep(1);
     setBorrowSubmitting(false);
-  };
-
-  const handleContinueToConfirm = () => {
-    if (!assetTagInput.trim()) {
-      setBorrowMessage("Please enter the asset tag first.");
-      return;
-    }
-    setBorrowMessage("");
-    setBorrowStep(2);
   };
 
   const handleConfirmBorrow = async () => {
     if (!item) return;
+    if (!assetTagInput.trim()) {
+      setBorrowMessage("Please enter the asset tag.");
+      return;
+    }
+    if (!borrowAgreementChecked) {
+      setBorrowMessage("Please confirm that you agree to return the item.");
+      return;
+    }
+
     setBorrowSubmitting(true);
     setBorrowMessage("");
     try {
-      await getApiClient().request("/api/transactions/borrow", {
+      const borrowRes = await getApiClient().request("/api/transactions/borrow", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -129,6 +130,10 @@ export default function ItemDetailPage() {
           assetTag: assetTagInput.trim(),
         }),
       });
+      const borrowBody = await borrowRes.json();
+      if (!borrowRes.ok || borrowBody?.success === false) {
+        throw new Error(borrowBody?.error?.message || `Borrow failed (${borrowRes.status})`);
+      }
 
       setBorrowMessage("Borrow successful!");
       alert("Successful Borrow");
@@ -189,6 +194,15 @@ export default function ItemDetailPage() {
   }
 
   const normalizedStatus = String(item.status || "").toLowerCase();
+  const borrowAt = new Date();
+  const dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const borrowAtText = borrowAt.toLocaleString();
+  const dueAtText = dueAt.toLocaleString();
+  const dueDateShort = dueAt.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 
   return (
     <div className="detail-page">
@@ -275,53 +289,84 @@ export default function ItemDetailPage() {
       {showBorrowModal && (
         <div className="modal-overlay" onClick={closeBorrowModal}>
           <div className="borrow-modal" onClick={(e) => e.stopPropagation()}>
-            {borrowStep === 1 && (
-              <>
-                <h3>Borrow Summary</h3>
-                <p><strong>Item:</strong> {item.name}</p>
-                <p><strong>Category:</strong> {item.categoryName || "Uncategorized"}</p>
-                <p><strong>Borrow Time:</strong> {new Date().toLocaleString()}</p>
+            <div className="borrow-modal-header">
+              <h3>Borrow summary</h3>
+              <p>Review details below and confirm to reserve this item.</p>
+            </div>
 
-                <label htmlFor="assetTagInput">Asset Tag</label>
+            <div className="borrow-item-summary">
+              <img
+                src={item.imageFileUrl || Camera}
+                alt={item.name}
+                className="borrow-item-image"
+              />
+              <div className="borrow-item-details">
+                <h4>{item.name}</h4>
+                <div className="borrow-item-meta-row">
+                  <span className="borrow-item-category-chip">{item.categoryName || "Uncategorized"}</span>
+                  <span className="borrow-item-status-dot">•</span>
+                  <span>{isAvailable ? "Available" : "Unavailable"}</span>
+                </div>
+                <div className="borrow-time-row">
+                  <span className="borrow-time-label">Borrow time:</span>
+                  <strong>{borrowAtText}</strong>
+                </div>
+                <div className="borrow-time-row">
+                  <span className="borrow-time-label borrow-time-label-due">Due date:</span>
+                  <strong className="borrow-due-highlight">{dueAtText}</strong>
+                </div>
+              </div>
+            </div>
+
+            <label htmlFor="assetTagInput">Asset tag</label>
+            <input
+              id="assetTagInput"
+              type="text"
+              value={assetTagInput}
+              onChange={(e) => setAssetTagInput(e.target.value)}
+              placeholder="Enter item asset tag (e.g. DSLR-001)"
+            />
+
+            <label htmlFor="borrowPurpose">Purpose</label>
+            <select
+              id="borrowPurpose"
+              value={borrowPurpose}
+              onChange={(e) => setBorrowPurpose(e.target.value)}
+            >
+              <option value="">Select purpose</option>
+              <option value="academic">Academic</option>
+              <option value="project">Project</option>
+              <option value="personal">Personal Use</option>
+              <option value="event">Event/Activity</option>
+            </select>
+
+            <div className="borrow-agreement-box">
+              <label className="borrow-agreement-row">
                 <input
-                  id="assetTagInput"
-                  type="text"
-                  value={assetTagInput}
-                  onChange={(e) => setAssetTagInput(e.target.value)}
-                  placeholder="Enter item asset tag (e.g. DSLR-001)"
+                  type="checkbox"
+                  checked={borrowAgreementChecked}
+                  onChange={(e) => setBorrowAgreementChecked(e.target.checked)}
                 />
+                <span>I agree to return this item by <strong>{dueDateShort}</strong>.</span>
+              </label>
+              <p className="borrow-friendly-note">
+                Overdue returns are still accepted. Please return when available.
+              </p>
+            </div>
 
-                {borrowMessage && <div className="detail-alert detail-error">{borrowMessage}</div>}
+            {borrowMessage && <div className="detail-alert detail-error">{borrowMessage}</div>}
 
-                <div className="modal-actions">
-                  <button type="button" onClick={closeBorrowModal} className="ghost-btn">Cancel</button>
-                  <button type="button" onClick={handleContinueToConfirm} className="primary-btn">Continue</button>
-                </div>
-              </>
-            )}
-
-            {borrowStep === 2 && (
-              <>
-                <h3>Confirm Borrow</h3>
-                <p>Please confirm this borrow request:</p>
-                <p><strong>Item:</strong> {item.name}</p>
-                <p><strong>Asset Tag:</strong> {assetTagInput}</p>
-
-                {borrowMessage && <div className="detail-alert detail-error">{borrowMessage}</div>}
-
-                <div className="modal-actions">
-                  <button type="button" onClick={() => setBorrowStep(1)} className="ghost-btn">Back</button>
-                  <button
-                    type="button"
-                    onClick={handleConfirmBorrow}
-                    className="primary-btn"
-                    disabled={borrowSubmitting}
-                  >
-                    {borrowSubmitting ? "Submitting..." : "Confirm Borrow"}
-                  </button>
-                </div>
-              </>
-            )}
+            <div className="modal-actions">
+              <button type="button" onClick={closeBorrowModal} className="ghost-btn">Back</button>
+              <button
+                type="button"
+                onClick={handleConfirmBorrow}
+                className="primary-btn"
+                disabled={borrowSubmitting}
+              >
+                {borrowSubmitting ? "Submitting..." : "Confirm Borrow"}
+              </button>
+            </div>
           </div>
         </div>
       )}
