@@ -5,11 +5,19 @@ import { getApiClient } from "@/shared/api/client/ApiClientSingleton";
 import "@/features/admin/pages/AdminDashboard.css";
 import { useNavigate } from "react-router-dom"
 import "@/features/transactions/pages/adminListPages.css";
+import userIcon from "@/assets/user.png";
 
 const formatDate = (value) => {
   if (!value) return "—";
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
+};
+
+const resolveAvatarUrl = (avatarUrl) => {
+  if (!avatarUrl) return "";
+  if (/^https?:\/\//i.test(avatarUrl)) return avatarUrl;
+  const base = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+  return `${base.replace(/\/$/, "")}${avatarUrl.startsWith("/") ? "" : "/"}${avatarUrl}`;
 };
 
 export default function AdminUsersPage() {
@@ -98,7 +106,16 @@ export default function AdminUsersPage() {
                   {!loading && !error && rows.map((u) => (
                     <tr key={u.userId}>
                       <td>{u.userId}</td>
-                      <td>{`${u.firstname || ""} ${u.lastname || ""}`.trim() || "—"}</td>
+                      <td>
+                        <div className="admin-user-cell">
+                          <img
+                            src={resolveAvatarUrl(u.avatarUrl) || userIcon}
+                            alt={`${u.firstname || ""} ${u.lastname || ""}`.trim() || "User"}
+                            className="admin-user-avatar"
+                          />
+                          <span>{`${u.firstname || ""} ${u.lastname || ""}`.trim() || "—"}</span>
+                        </div>
+                      </td>
                       <td>{u.email || "—"}</td>
                       <td>{u.role || "—"}</td>
                       <td>{formatDate(u.createdAt)}</td>

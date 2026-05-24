@@ -160,7 +160,8 @@ public class TransactionService {
                 tx.getReturnDate(),
                 tx.getStatus().name(),
                 u.getEmail(),
-                borrowerName
+                borrowerName,
+                u.getAvatarUrl()
         );
     }
 
