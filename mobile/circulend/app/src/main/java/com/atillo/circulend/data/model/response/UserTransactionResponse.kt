@@ -10,6 +10,8 @@ data class UserTransactionResponse(
     val dueDate: String?,
     val returnDate: String?,
     val status: String,
+    val returnCondition: String?,
+    val returnProofImageUrl: String?,
     val borrowerEmail: String?,
     val borrowerName: String?
 )

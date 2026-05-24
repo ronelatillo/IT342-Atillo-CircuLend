@@ -21,7 +21,9 @@ data class DashboardTransactionUi(
     val borrowDate: String,
     val dueDate: String?,
     val returnDate: String?,
-    val status: String
+    val status: String,
+    val returnCondition: String?,
+    val returnProofImageUrl: String?
 )
 
 class ActiveBorrowsAdapter(
