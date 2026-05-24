@@ -109,7 +109,10 @@ class ItemDetailsFragment : Fragment(R.layout.fragment_item_details) {
         btnBorrow.setOnClickListener {
             BorrowItemBottomSheetFragment.newInstance(
                 itemId = item.itemId,
-                itemName = item.name
+                itemName = item.name,
+                categoryName = item.category,
+                itemStatus = item.status,
+                imageUrl = item.imageUrl
             ).show(parentFragmentManager, BorrowItemBottomSheetFragment.TAG)
         }
 

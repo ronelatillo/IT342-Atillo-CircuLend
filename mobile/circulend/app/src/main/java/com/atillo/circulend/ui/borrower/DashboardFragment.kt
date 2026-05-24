@@ -29,7 +29,9 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
     private val activeAdapter = ActiveBorrowsAdapter { item ->
         ReturnItemBottomSheetFragment.newInstance(
             transactionId = item.transactionId,
-            itemName = item.itemName
+            itemName = item.itemName,
+            borrowDate = item.borrowDate,
+            dueDate = item.dueDate
         ).show(parentFragmentManager, ReturnItemBottomSheetFragment.TAG)
     }
     private val historyAdapter = TransactionHistoryAdapter()
@@ -167,7 +169,9 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
                                 borrowDate = it.borrowDate,
                                 dueDate = it.dueDate,
                                 returnDate = it.returnDate,
-                                status = it.status
+                                status = it.status,
+                                returnCondition = it.returnCondition,
+                                returnProofImageUrl = it.returnProofImageUrl
                             )
                         }
                             .sortedByDescending { it.borrowDate }

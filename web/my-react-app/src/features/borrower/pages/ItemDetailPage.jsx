@@ -6,6 +6,8 @@ import SimilarItemCard from "@/features/borrower/components/ItemDetailCard"
 import Camera from "@/assets/camera.jpg"
 import "./ItemDetailPage.css";
 import { getApiClient } from "@/shared/api/client/ApiClientSingleton";
+import { getItemStatusMeta } from "@/shared/constants/itemStatusMeta";
+import rightArrow from "@/assets/next.png";
 
 import electronics from "@/assets/electronics.png"
 import exercise from "@/assets/exercise.png"
@@ -13,13 +15,6 @@ import sports from "@/assets/sports.png"
 import technology from "@/assets/technology.png"
 import instruments from "@/assets/instruments.png"
 
-
-function statusLabel(status) {
-  const s = String(status || "").toUpperCase();
-  if (s === "AVAILABLE") return "AVAILABLE";
-  if (s === "BORROWED") return "BORROWED";
-  return "Maintenance";
-}
 
 const CATEGORY_ICONS = {
   electronics,
@@ -193,7 +188,7 @@ export default function ItemDetailPage() {
     );
   }
 
-  const normalizedStatus = String(item.status || "").toLowerCase();
+  const statusMeta = getItemStatusMeta(item.status);
   const borrowAt = new Date();
   const dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const borrowAtText = borrowAt.toLocaleString();
@@ -240,8 +235,9 @@ export default function ItemDetailPage() {
               <span>{item.categoryName || "Uncategorized"}</span>
               </p>
 
-            <div className={`details-status ${normalizedStatus}`}>
-              ● {statusLabel(item.status)}
+            <div className={`details-status ${statusMeta.className}`}>
+              <img src={statusMeta.icon} alt="" className="details-status-icon" />
+              <span>{statusMeta.label}</span>
             </div>
 
             <hr />
@@ -270,7 +266,8 @@ export default function ItemDetailPage() {
               className="see-all-link"
               onClick={() => navigate("/borrower")}
             >
-              See All &gt;
+              <span>See All</span>
+              <img src={rightArrow} alt="" className="see-all-icon" />
             </button>
           </div>
 

@@ -1,20 +1,15 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "./ItemDetailCard.css";
-
-function statusLabel(status) {
-  const s = String(status || "").toUpperCase();
-  if (s === "AVAILABLE") return "Available";
-  if (s === "BORROWED") return "Borrowed";
-  return "Maintenance";
-}
+import { getItemStatusMeta } from "@/shared/constants/itemStatusMeta";
 
 export default function SimilarItemCard({ item }) {
   const navigate = useNavigate();
+  const statusMeta = getItemStatusMeta(item?.status);
 
   return (
     <div className="similar-card">
-      <img
+      <img className="main-image"
         src={item.imageFileUrl}
         alt={item.name}
       />
@@ -23,8 +18,9 @@ export default function SimilarItemCard({ item }) {
         <h4>{item.name || "Unnamed Item"}</h4>
         <p>{item.categoryName || "Uncategorized"}</p>
 
-        <span className={`mini-status ${String(item.status || "").toLowerCase()}`}>
-          ● {statusLabel(item.status)}
+        <span className={`mini-status ${statusMeta.className}`}>
+          <img src={statusMeta.icon} alt="" className="mini-status-icon" />
+          <span>{statusMeta.label}</span>
         </span>
 
         <button

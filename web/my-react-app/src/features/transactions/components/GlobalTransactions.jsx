@@ -22,6 +22,22 @@ const resolveAvatarUrl = (avatarUrl) => {
   return `${base.replace(/\/$/, "")}${avatarUrl.startsWith("/") ? "" : "/"}${avatarUrl}`;
 };
 
+const resolveFileUrl = (url) => {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  const base = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+  return `${base.replace(/\/$/, "")}${url.startsWith("/") ? "" : "/"}${url}`;
+};
+
+const formatCondition = (value) => {
+  if (!value) return "—";
+  return String(value)
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+};
+
 const GlobalTransactions = () => {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -76,25 +92,27 @@ const GlobalTransactions = () => {
               <th>Due Date</th>
               <th>Return Date</th>
               <th>Status</th>
+              <th>Condition</th>
+              <th>Proof</th>
             </tr>
           </thead>
 
           <tbody>
             {loading && (
               <tr>
-                <td colSpan="6">Loading transactions...</td>
+                <td colSpan="8">Loading transactions...</td>
               </tr>
             )}
 
             {!loading && error && (
               <tr>
-                <td colSpan="6">{error}</td>
+                <td colSpan="8">{error}</td>
               </tr>
             )}
 
             {!loading && !error && transactions.length === 0 && (
               <tr>
-                <td colSpan="6">No transactions found.</td>
+                <td colSpan="8">No transactions found.</td>
               </tr>
             )}
 
@@ -120,6 +138,21 @@ const GlobalTransactions = () => {
                     <span className={`badge ${isOverdue(tx) ? "overdue" : (tx.status || "").toLowerCase()}`}>
                       {isOverdue(tx) ? "OVERDUE" : tx.status}
                     </span>
+                  </td>
+                  <td>{formatCondition(tx.returnCondition)}</td>
+                  <td>
+                    {tx.returnProofImageUrl ? (
+                      <a
+                        href={resolveFileUrl(tx.returnProofImageUrl)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="proof-link"
+                      >
+                        View proof
+                      </a>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                 </tr>
               ))}

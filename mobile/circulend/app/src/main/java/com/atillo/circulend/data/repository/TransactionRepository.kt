@@ -1,16 +1,23 @@
 package com.atillo.circulend.data.repository
 
+import android.content.Context
+import android.net.Uri
 import com.atillo.circulend.data.model.request.BorrowRequest
-import com.atillo.circulend.data.model.request.ReturnRequest
 import com.atillo.circulend.data.model.response.ApiResponse
 import com.atillo.circulend.data.model.response.BorrowResponse
 import com.atillo.circulend.data.model.response.ReturnResponse
 import com.atillo.circulend.data.model.response.UserTransactionResponse
 import com.atillo.circulend.data.remote.RetrofitClient
 import com.atillo.circulend.data.remote.TransactionApiService
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
+import java.io.File
 
 class TransactionRepository(
     private val api: TransactionApiService = RetrofitClient.transactionApi
@@ -77,9 +84,17 @@ class TransactionRepository(
     fun returnItem(
         transactionId: Long,
         assetTag: String,
+        condition: String,
+        proofImageUri: Uri?,
+        context: Context,
         onResult: (ReturnItemResult) -> Unit
     ) {
-        api.returnItem(transactionId, ReturnRequest(assetTag)).enqueue(object : Callback<ApiResponse<ReturnResponse>> {
+        val assetTagPart = assetTag.toRequestBody("text/plain".toMediaTypeOrNull())
+        val conditionPart = condition.toRequestBody("text/plain".toMediaTypeOrNull())
+        val proofPart = proofImageUri?.let { toMultipartPart(context, it) }
+
+        api.returnItemMultipart(transactionId, assetTagPart, conditionPart, proofPart)
+            .enqueue(object : Callback<ApiResponse<ReturnResponse>> {
             override fun onResponse(
                 call: Call<ApiResponse<ReturnResponse>>,
                 response: Response<ApiResponse<ReturnResponse>>
@@ -101,6 +116,26 @@ class TransactionRepository(
                 onResult(ReturnItemResult.Error("Network error: ${t.localizedMessage ?: "Unknown"}"))
             }
         })
+    }
+
+    private fun toMultipartPart(context: Context, uri: Uri): MultipartBody.Part? {
+        return runCatching {
+            val resolver = context.contentResolver
+            val mimeType = resolver.getType(uri)?.ifBlank { "image/*" } ?: "image/*"
+            val suffix = when (mimeType.lowercase()) {
+                "image/png" -> ".png"
+                "image/webp" -> ".webp"
+                else -> ".jpg"
+            }
+            val tempFile = File.createTempFile("return_proof_", suffix, context.cacheDir)
+            resolver.openInputStream(uri).use { input ->
+                tempFile.outputStream().use { output ->
+                    input?.copyTo(output)
+                }
+            }
+            val body: RequestBody = tempFile.asRequestBody(mimeType.toMediaTypeOrNull())
+            MultipartBody.Part.createFormData("proofImage", tempFile.name, body)
+        }.getOrNull()
     }
 }
 

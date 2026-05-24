@@ -65,6 +65,15 @@
   gap: 5px;
 }
 
+.category-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid #dbe5ef;
+  flex-shrink: 0;
+}
+
 .item-date {
   margin: 0;
   color: #64748b;

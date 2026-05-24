@@ -1,6 +1,22 @@
 import React, { useMemo } from "react";
 import "./transactionHistory.css";
-import Camera from "@/assets/camera.jpg"
+import { getCategoryIcon } from "@/shared/constants/categoryIcons";
+
+const resolveFileUrl = (url) => {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  const base = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+  return `${base.replace(/\/$/, "")}${url.startsWith("/") ? "" : "/"}${url}`;
+};
+
+const formatCondition = (value) => {
+  if (!value) return "—";
+  return String(value)
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+};
 
 export default function TransactionHistory({
   items = [],
@@ -27,13 +43,15 @@ export default function TransactionHistory({
             <th>Due Date</th>
             <th>Date Returned</th>
             <th>Status</th>
+            <th>Condition</th>
+            <th>Proof</th>
           </tr>
         </thead>
 
         <tbody>
           {pageItems.length === 0 ? (
             <tr>
-              <td colSpan="5" className="empty-cell">No transaction history yet.</td>
+              <td colSpan="7" className="empty-cell">No transaction history yet.</td>
             </tr>
           ) : (
             pageItems.map((tx) => (
@@ -46,7 +64,14 @@ export default function TransactionHistory({
                     />
                     <div>
                       <p className="bold">{tx.itemName}</p>
-                      <p className="item-category">📁 {tx.categoryName || "Uncategorized"}</p>
+                      <p className="item-category">
+                        <img
+                          src={getCategoryIcon(tx.categoryName)}
+                          alt={tx.categoryName || "Uncategorized"}
+                          className="category-icon"
+                        />
+                        <span>{tx.categoryName || "Uncategorized"}</span>
+                      </p>
                     </div>
                   </div>
                 </td>
@@ -69,6 +94,21 @@ export default function TransactionHistory({
                       ? "Overdue"
                       : "Active"}
                   </span>
+                </td>
+                <td>{formatCondition(tx.returnCondition)}</td>
+                <td>
+                  {tx.returnProofImageUrl ? (
+                    <a
+                      href={resolveFileUrl(tx.returnProofImageUrl)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="proof-link"
+                    >
+                      View proof
+                    </a>
+                  ) : (
+                    "—"
+                  )}
                 </td>
               </tr>
             ))
