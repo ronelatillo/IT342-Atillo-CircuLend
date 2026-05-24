@@ -25,6 +25,9 @@ export default function ActiveBorrowedItems({ items = [], onReturn, returningTxI
                   <h4 className="item-name">{item.itemName}</h4>
                   <p className="item-category">🗂 {item.categoryName || "Uncategorized"}</p>
                   <p className="item-date">Borrowed on: {item.borrowedLabel}</p>
+                  <p className={`item-date ${item.isOverdue ? "item-date-overdue" : ""}`}>
+                    {item.isOverdue ? `Overdue since: ${item.dueLabel}` : `Due on: ${item.dueLabel}`}
+                  </p>
                 </div>
               </div>
 

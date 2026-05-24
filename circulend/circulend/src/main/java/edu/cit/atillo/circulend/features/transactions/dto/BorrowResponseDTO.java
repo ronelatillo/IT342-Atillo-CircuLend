@@ -12,5 +12,6 @@ public class BorrowResponseDTO {
     private Long itemId;
     private String itemName;
     private LocalDateTime borrowDate;
+    private LocalDateTime dueDate;
     private String status;
 }

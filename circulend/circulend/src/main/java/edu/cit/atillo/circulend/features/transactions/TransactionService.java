@@ -30,6 +30,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TransactionService {
+    private static final int BORROW_DUE_IN_DAYS = 1;
 
     private final TransactionRepository transactionRepository;
     private final ItemRepository itemRepository;
@@ -57,6 +58,7 @@ public class TransactionService {
         tx.setUser(user);
         tx.setItem(item);
         tx.setBorrowDate(LocalDateTime.now());
+        tx.setDueDate(tx.getBorrowDate().plusDays(BORROW_DUE_IN_DAYS));
         tx.setStatus(TransactionStatus.ACTIVE);
         item.setStatus(ItemStatus.BORROWED);
 
@@ -77,6 +79,7 @@ public class TransactionService {
                 item.getItemId(),
                 item.getName(),
                 saved.getBorrowDate(),
+                saved.getDueDate(),
                 saved.getStatus().name()
         );
     }
@@ -153,6 +156,7 @@ public class TransactionService {
                 tx.getItem().getName(),
                 tx.getItem().getAssetTag(),
                 tx.getBorrowDate(),
+                tx.getDueDate(),
                 tx.getReturnDate(),
                 tx.getStatus().name(),
                 u.getEmail(),

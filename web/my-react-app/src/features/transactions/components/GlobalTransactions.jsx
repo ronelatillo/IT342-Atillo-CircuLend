@@ -8,6 +8,12 @@ const formatDate = (value) => {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
 };
 
+const isOverdue = (tx) => {
+  if (String(tx?.status).toUpperCase() !== "ACTIVE" || !tx?.dueDate) return false;
+  const due = new Date(tx.dueDate);
+  return !Number.isNaN(due.getTime()) && due.getTime() < Date.now();
+};
+
 const GlobalTransactions = () => {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -59,6 +65,7 @@ const GlobalTransactions = () => {
               <th>Borrower</th>
               <th>Item Name</th>
               <th>Borrow Date</th>
+              <th>Due Date</th>
               <th>Return Date</th>
               <th>Status</th>
             </tr>
@@ -67,19 +74,19 @@ const GlobalTransactions = () => {
           <tbody>
             {loading && (
               <tr>
-                <td colSpan="5">Loading transactions...</td>
+                <td colSpan="6">Loading transactions...</td>
               </tr>
             )}
 
             {!loading && error && (
               <tr>
-                <td colSpan="5">{error}</td>
+                <td colSpan="6">{error}</td>
               </tr>
             )}
 
             {!loading && !error && transactions.length === 0 && (
               <tr>
-                <td colSpan="5">No transactions found.</td>
+                <td colSpan="6">No transactions found.</td>
               </tr>
             )}
 
@@ -90,10 +97,11 @@ const GlobalTransactions = () => {
                   <td>{tx.borrowerName || tx.borrowerEmail || "—"}</td>
                   <td>{tx.itemName}</td>
                   <td>{formatDate(tx.borrowDate)}</td>
+                  <td>{formatDate(tx.dueDate)}</td>
                   <td>{formatDate(tx.returnDate)}</td>
                   <td>
-                    <span className={`badge ${(tx.status || "").toLowerCase()}`}>
-                      {tx.status}
+                    <span className={`badge ${isOverdue(tx) ? "overdue" : (tx.status || "").toLowerCase()}`}>
+                      {isOverdue(tx) ? "OVERDUE" : tx.status}
                     </span>
                   </td>
                 </tr>

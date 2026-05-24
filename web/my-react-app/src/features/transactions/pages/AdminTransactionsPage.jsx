@@ -11,6 +11,12 @@ const formatDate = (value) => {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
 };
 
+const isOverdue = (tx) => {
+  if (String(tx?.status).toUpperCase() !== "ACTIVE" || !tx?.dueDate) return false;
+  const due = new Date(tx.dueDate);
+  return !Number.isNaN(due.getTime()) && due.getTime() < Date.now();
+};
+
 export default function AdminTransactionsPage() {
   const [rows, setRows] = useState([]);
   const [page, setPage] = useState(0);
@@ -79,14 +85,15 @@ export default function AdminTransactionsPage() {
                     <th>Item</th>
                     <th>Asset Tag</th>
                     <th>Borrow Date</th>
+                    <th>Due Date</th>
                     <th>Return Date</th>
                     <th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {loading && <tr><td colSpan="7">Loading transactions...</td></tr>}
-                  {!loading && error && <tr><td colSpan="7">{error}</td></tr>}
-                  {!loading && !error && rows.length === 0 && <tr><td colSpan="7">No transactions found.</td></tr>}
+                  {loading && <tr><td colSpan="8">Loading transactions...</td></tr>}
+                  {!loading && error && <tr><td colSpan="8">{error}</td></tr>}
+                  {!loading && !error && rows.length === 0 && <tr><td colSpan="8">No transactions found.</td></tr>}
                   {!loading && !error && rows.map((tx) => (
                     <tr key={tx.transactionId}>
                       <td>{tx.transactionId}</td>
@@ -94,8 +101,13 @@ export default function AdminTransactionsPage() {
                       <td>{tx.itemName || "—"}</td>
                       <td>{tx.assetTag || "—"}</td>
                       <td>{formatDate(tx.borrowDate)}</td>
+                      <td>{formatDate(tx.dueDate)}</td>
                       <td>{formatDate(tx.returnDate)}</td>
-                      <td><span className={`badge ${(tx.status || "").toLowerCase()}`}>{tx.status || "—"}</span></td>
+                      <td>
+                        <span className={`badge ${isOverdue(tx) ? "overdue" : (tx.status || "").toLowerCase()}`}>
+                          {isOverdue(tx) ? "OVERDUE" : (tx.status || "—")}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

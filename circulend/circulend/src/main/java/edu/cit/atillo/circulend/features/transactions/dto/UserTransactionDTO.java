@@ -14,6 +14,7 @@ public class UserTransactionDTO {
     private String itemName;
     private String assetTag;
     private LocalDateTime borrowDate;
+    private LocalDateTime dueDate;
     private LocalDateTime returnDate;
     private String status;
     private String borrowerEmail;

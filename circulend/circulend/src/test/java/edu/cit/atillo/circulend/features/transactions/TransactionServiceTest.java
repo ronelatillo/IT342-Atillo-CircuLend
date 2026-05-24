@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -98,6 +99,11 @@ class TransactionServiceTest {
         var result = transactionService.borrow(req, 1L);
         assertEquals(500L, result.getTransactionId());
         assertEquals("ACTIVE", result.getStatus());
+        assertNotNull(result.getDueDate());
+        assertEquals(
+                result.getBorrowDate().plusDays(1).truncatedTo(ChronoUnit.SECONDS),
+                result.getDueDate().truncatedTo(ChronoUnit.SECONDS)
+        );
     }
 
     @Test

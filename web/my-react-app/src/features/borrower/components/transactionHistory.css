@@ -63,6 +63,10 @@
   background-color: #f59b00;
 }
 
+.status-badges.overdue {
+  background-color: #d9534f;
+}
+
 .empty-cell {
   text-align: center;
   color: #64748b;

@@ -14,6 +14,8 @@ import androidx.fragment.app.Fragment
 import com.atillo.circulend.R
 import com.atillo.circulend.data.model.response.UserDto
 import com.atillo.circulend.data.repository.AuthResult
+import com.atillo.circulend.data.repository.TransactionRepository
+import com.atillo.circulend.data.repository.UserTransactionsResult
 import com.atillo.circulend.data.repository.UserRepository
 import com.atillo.circulend.ui.auth.LoginActivity
 import com.atillo.circulend.util.HeaderProfileBinder
@@ -24,9 +26,11 @@ import com.google.android.material.button.MaterialButton
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.time.LocalDateTime
 
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private val userRepository = UserRepository()
+    private val transactionRepository = TransactionRepository()
     private lateinit var sessionManager: SessionManager
 
     private lateinit var ivProfilePhoto: ImageView
@@ -41,6 +45,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private lateinit var btnSavePassword: MaterialButton
     private lateinit var btnUploadPhoto: MaterialButton
     private lateinit var btnRemovePhoto: MaterialButton
+    private lateinit var tvProfileActiveBorrowingsCount: TextView
+    private lateinit var tvProfileOverdueCount: TextView
+    private lateinit var tvProfileCompletedCount: TextView
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) uploadAvatar(uri)
@@ -62,10 +69,14 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         btnSavePassword = view.findViewById(R.id.btnSavePassword)
         btnUploadPhoto = view.findViewById(R.id.btnUploadPhoto)
         btnRemovePhoto = view.findViewById(R.id.btnRemovePhoto)
+        tvProfileActiveBorrowingsCount = view.findViewById(R.id.tvProfileActiveBorrowingsCount)
+        tvProfileOverdueCount = view.findViewById(R.id.tvProfileOverdueCount)
+        tvProfileCompletedCount = view.findViewById(R.id.tvProfileCompletedCount)
 
         HeaderProfileBinder.bind(view, sessionManager)
         bindFromSession()
         fetchProfile()
+        loadActivitySummary()
 
         btnUploadPhoto.setOnClickListener { imagePicker.launch("image/*") }
         btnRemovePhoto.setOnClickListener { removeAvatar() }
@@ -75,6 +86,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     override fun onResume() {
         super.onResume()
         view?.let { HeaderProfileBinder.bind(it, sessionManager) }
+        loadActivitySummary()
     }
 
     private fun fetchProfile() {
@@ -213,6 +225,45 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
                         Toast.makeText(requireContext(), result.data, Toast.LENGTH_SHORT).show()
                     }
                     is AuthResult.Error -> handleError(result.message)
+                }
+            }
+        }
+    }
+
+    private fun loadActivitySummary() {
+        transactionRepository.getUserTransactions { result ->
+            activity?.runOnUiThread {
+                when (result) {
+                    is UserTransactionsResult.Success -> {
+                        val active = result.transactions.filter { it.status.equals("ACTIVE", ignoreCase = true) }
+                        val completed = result.transactions.count { it.status.equals("COMPLETED", ignoreCase = true) }
+                        val overdue = active.count { tx ->
+                            val rawDue = tx.dueDate ?: return@count false
+                            try {
+                                val normalized = rawDue.replace(" ", "T")
+                                val due = LocalDateTime.parse(normalized.substring(0, 19))
+                                due.isBefore(LocalDateTime.now())
+                            } catch (_: Exception) {
+                                false
+                            }
+                        }
+
+                        tvProfileActiveBorrowingsCount.text = active.size.toString()
+                        tvProfileOverdueCount.text = overdue.toString()
+                        tvProfileCompletedCount.text = completed.toString()
+                    }
+
+                    is UserTransactionsResult.Unauthorized -> {
+                        sessionManager.clear()
+                        startActivity(Intent(requireContext(), LoginActivity::class.java))
+                        requireActivity().finish()
+                    }
+
+                    is UserTransactionsResult.Error -> {
+                        tvProfileActiveBorrowingsCount.text = "0"
+                        tvProfileOverdueCount.text = "0"
+                        tvProfileCompletedCount.text = "0"
+                    }
                 }
             }
         }

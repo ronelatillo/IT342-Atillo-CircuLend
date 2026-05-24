@@ -40,9 +40,12 @@ class TransactionHistoryAdapter : RecyclerView.Adapter<TransactionHistoryAdapter
         fun bind(item: DashboardTransactionUi) {
             tvHistoryItemName.text = item.itemName
             val from = formatDate(item.borrowDate)
+            val due = item.dueDate?.let { formatDate(it) } ?: "—"
             val to = item.returnDate?.let { formatDate(it) } ?: "Present"
-            tvHistoryDateRange.text = "$from → $to"
-            tvHistoryStatus.text = item.status.uppercase()
+            tvHistoryDateRange.text = "$from • Due: $due • $to"
+            val overdue = item.status.equals("ACTIVE", ignoreCase = true) && item.isPastDue()
+            tvHistoryStatus.text = if (overdue) "OVERDUE" else item.status.uppercase()
+            tvHistoryStatus.setTextColor(if (overdue) 0xFFC62828.toInt() else 0xFF4C5057.toInt())
 
             Glide.with(itemView.context)
                 .load("https://picsum.photos/seed/history-${item.itemId}/120/120")
@@ -59,6 +62,17 @@ class TransactionHistoryAdapter : RecyclerView.Adapter<TransactionHistoryAdapter
                 dt.format(DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.US))
             } catch (_: Exception) {
                 raw
+            }
+        }
+
+        private fun DashboardTransactionUi.isPastDue(): Boolean {
+            val rawDue = dueDate ?: return false
+            return try {
+                val normalized = rawDue.replace(" ", "T")
+                val due = LocalDateTime.parse(normalized.substring(0, 19))
+                due.isBefore(LocalDateTime.now())
+            } catch (_: Exception) {
+                false
             }
         }
     }

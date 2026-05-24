@@ -127,6 +127,10 @@
   background-color: #f59b00;
   color: white;
 }
+.badge.overdue {
+  background-color: #de3b40;
+  color: white;
+}
 .badge.borrowed {
   background-color: #de3b40;
   color: white;

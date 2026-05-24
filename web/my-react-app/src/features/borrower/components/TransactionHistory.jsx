@@ -24,6 +24,7 @@ export default function TransactionHistory({
           <tr>
             <th>Item Name</th>
             <th>Date Borrowed</th>
+            <th>Due Date</th>
             <th>Date Returned</th>
             <th>Status</th>
           </tr>
@@ -32,7 +33,7 @@ export default function TransactionHistory({
         <tbody>
           {pageItems.length === 0 ? (
             <tr>
-              <td colSpan="4" className="empty-cell">No transaction history yet.</td>
+              <td colSpan="5" className="empty-cell">No transaction history yet.</td>
             </tr>
           ) : (
             pageItems.map((tx) => (
@@ -50,14 +51,23 @@ export default function TransactionHistory({
                   </div>
                 </td>
                 <td>{tx.borrowedLabel}</td>
+                <td>{tx.dueLabel}</td>
                 <td>{tx.returnedLabel}</td>
                 <td>
                   <span
                     className={`status-badges ${
-                      String(tx.status).toUpperCase() === "COMPLETED" ? "completed" : "active"
+                      String(tx.status).toUpperCase() === "COMPLETED"
+                        ? "completed"
+                        : tx.isOverdue
+                        ? "overdue"
+                        : "active"
                     }`}
                   >
-                    {String(tx.status).toUpperCase() === "COMPLETED" ? "Completed" : "Active"}
+                    {String(tx.status).toUpperCase() === "COMPLETED"
+                      ? "Completed"
+                      : tx.isOverdue
+                      ? "Overdue"
+                      : "Active"}
                   </span>
                 </td>
               </tr>

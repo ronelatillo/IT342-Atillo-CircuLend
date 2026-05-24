@@ -17,6 +17,12 @@ const formatDate = (value) => {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 };
 
+const isPastDue = (value) => {
+  if (!value) return false;
+  const d = new Date(value);
+  return !Number.isNaN(d.getTime()) && d.getTime() < Date.now();
+};
+
 export default function BorrowerDashboard() {
   const navigate = useNavigate();
 
@@ -100,6 +106,8 @@ export default function BorrowerDashboard() {
           imageFileUrl: itemMeta[t.itemId]?.imageFileUrl || "",
           categoryName: itemMeta[t.itemId]?.categoryName || "",
           borrowedLabel: formatDate(t.borrowDate),
+          dueLabel: formatDate(t.dueDate),
+          isOverdue: isPastDue(t.dueDate),
         })),
     [transactions, itemMeta]
   );
@@ -111,6 +119,8 @@ export default function BorrowerDashboard() {
         imageFileUrl: itemMeta[t.itemId]?.imageFileUrl || "",
         categoryName: itemMeta[t.itemId]?.categoryName || "",
         borrowedLabel: formatDate(t.borrowDate),
+        dueLabel: formatDate(t.dueDate),
+        isOverdue: String(t.status).toUpperCase() === "ACTIVE" && isPastDue(t.dueDate),
         returnedLabel: formatDate(t.returnDate),
       })),
     [transactions, itemMeta]
