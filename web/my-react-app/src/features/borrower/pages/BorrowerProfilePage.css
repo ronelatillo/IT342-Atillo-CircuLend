@@ -1,12 +1,20 @@
 .borrower-profile-page {
   background: #eef5f6;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 .borrower-profile-container {
   max-width: 900px;
   margin: 0 auto;
   padding: 28px 20px 40px;
+  width: 100%;
+  flex: 1;
+}
+
+.borrower-profile-page .site-footer {
+  margin-top: auto;
 }
 
 .borrower-profile-title {

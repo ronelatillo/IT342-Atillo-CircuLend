@@ -17,6 +17,8 @@ public class UserTransactionDTO {
     private LocalDateTime dueDate;
     private LocalDateTime returnDate;
     private String status;
+    private String returnCondition;
+    private String returnProofImageUrl;
     private String borrowerEmail;
     private String borrowerName;
     private String borrowerAvatarUrl;

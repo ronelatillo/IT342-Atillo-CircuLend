@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "./ItemCard.css";
-
+import { getItemStatusMeta } from "@/shared/constants/itemStatusMeta";
 
 export default function ItemCard({ item }) {
   const navigate = useNavigate();
@@ -14,15 +14,7 @@ export default function ItemCard({ item }) {
     imageFileUrl,
   } = item || {};
 
-  const normalizedStatus = String(status).toUpperCase();
-  const badgeClass = normalizedStatus.toLowerCase();
-
-  const badgeLabel =
-    normalizedStatus === "AVAILABLE"
-      ? "Available"
-      : normalizedStatus === "BORROWED"
-      ? "Borrowed"
-      : "Maintenance";
+  const statusMeta = getItemStatusMeta(status);
 
   return (
     <div className="item-card">
@@ -40,7 +32,10 @@ export default function ItemCard({ item }) {
         </div>
         <div className="item-meta-divider" />
 
-        <div className={`status-badge ${badgeClass}`}>● {badgeLabel}</div>
+        <div className={`status-badge ${statusMeta.className}`}>
+          <img src={statusMeta.icon} alt="" className="status-icon" />
+          <span>{statusMeta.label}</span>
+        </div>
 
         <button
           className="view-details-btn"

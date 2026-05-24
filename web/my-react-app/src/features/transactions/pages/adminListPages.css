@@ -40,3 +40,13 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.proof-link {
+  color: #0f766e;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.proof-link:hover {
+  text-decoration: underline;
+}

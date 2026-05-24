@@ -11,4 +11,6 @@ public class ReturnResponseDTO {
     private Long transactionId;
     private LocalDateTime returnDate;
     private String status;
+    private String returnCondition;
+    private String returnProofImageUrl;
 }

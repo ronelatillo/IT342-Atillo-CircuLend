@@ -44,6 +44,18 @@
   margin: 2px 0 0;
   color: #94a3b8;
   font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.item-category .category-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid #dbe5ef;
+  flex-shrink: 0;
 }
 
 .status-badges {
@@ -107,4 +119,14 @@
 .page-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.proof-link {
+  color: #0f766e;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.proof-link:hover {
+  text-decoration: underline;
 }

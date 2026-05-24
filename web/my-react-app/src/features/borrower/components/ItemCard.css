@@ -54,27 +54,37 @@
 
 .status-badge {
   align-self: flex-start;
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
   border-radius: 20px;
   font-size: 0.75rem;
   font-weight: 700;
   margin-bottom: 1rem;
-  text-transform: uppercase;
 }
 
 .status-badge.available {
   background-color: #21a54d;
-  color: white;
+  color: #ffffff;
 }
 
 .status-badge.borrowed {
   background-color: #de3b40;
-  color: white;
+  color: #FFFFFF;
 }
 
 .status-badge.maintenance {
   background-color: #fffbeb;
   color: #b45309;
+}
+
+.status-icon {
+  width: 10px;
+  height: 10px;
+  filter: brightness(0) invert(1);
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .view-details-btn {

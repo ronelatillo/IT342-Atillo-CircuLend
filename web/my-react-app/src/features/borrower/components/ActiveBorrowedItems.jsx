@@ -1,6 +1,6 @@
 import React from "react";
 import "./ActiveBorrowedItems.css";
-import Camera from "@/assets/camera.jpg"
+import { getCategoryIcon } from "@/shared/constants/categoryIcons";
 
 export default function ActiveBorrowedItems({ items = [], onReturn, returningTxId }) {
   return (
@@ -23,7 +23,14 @@ export default function ActiveBorrowedItems({ items = [], onReturn, returningTxI
                 />
                 <div className="item-details">
                   <h4 className="item-name">{item.itemName}</h4>
-                  <p className="item-category">🗂 {item.categoryName || "Uncategorized"}</p>
+                  <p className="item-category">
+                    <img
+                      src={getCategoryIcon(item.categoryName)}
+                      alt={item.categoryName || "Uncategorized"}
+                      className="category-icon"
+                    />
+                    <span>{item.categoryName || "Uncategorized"}</span>
+                  </p>
                   <p className="item-date">Borrowed on: {item.borrowedLabel}</p>
                   <p className={`item-date ${item.isOverdue ? "item-date-overdue" : ""}`}>
                     {item.isOverdue ? `Overdue since: ${item.dueLabel}` : `Due on: ${item.dueLabel}`}

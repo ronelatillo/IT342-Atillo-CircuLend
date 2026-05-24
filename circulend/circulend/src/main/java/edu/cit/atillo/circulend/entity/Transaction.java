@@ -1,6 +1,7 @@
 package edu.cit.atillo.circulend.entity;
 
 import edu.cit.atillo.circulend.entity.enums.TransactionStatus;
+import edu.cit.atillo.circulend.entity.enums.ReturnCondition;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -34,6 +35,13 @@ public class Transaction {
 
     @Column(name = "return_date")
     private LocalDateTime returnDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "return_condition", length = 30)
+    private ReturnCondition returnCondition;
+
+    @Column(name = "return_proof_image_url", length = 500)
+    private String returnProofImageUrl;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
