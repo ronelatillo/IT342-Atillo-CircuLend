@@ -5,6 +5,7 @@ data class UserTransactionResponse(
     val userId: Long,
     val itemId: Long,
     val itemName: String,
+    val imageFileUrl: String?,
     val assetTag: String,
     val borrowDate: String,
     val dueDate: String?,

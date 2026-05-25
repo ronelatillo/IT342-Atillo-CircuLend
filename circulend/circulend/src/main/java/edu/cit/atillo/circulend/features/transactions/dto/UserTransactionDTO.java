@@ -12,6 +12,7 @@ public class UserTransactionDTO {
     private Long userId;
     private Long itemId;
     private String itemName;
+    private String imageFileUrl;
     private String assetTag;
     private LocalDateTime borrowDate;
     private LocalDateTime dueDate;

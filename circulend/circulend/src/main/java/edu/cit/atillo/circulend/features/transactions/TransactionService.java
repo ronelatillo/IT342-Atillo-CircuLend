@@ -187,6 +187,7 @@ public class TransactionService {
                 u.getUserId(),
                 tx.getItem().getItemId(),
                 tx.getItem().getName(),
+                tx.getItem().getImageFileUrl(),
                 tx.getItem().getAssetTag(),
                 tx.getBorrowDate(),
                 tx.getDueDate(),
