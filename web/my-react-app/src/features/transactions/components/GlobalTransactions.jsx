@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { getApiClient } from "@/shared/api/client/ApiClientSingleton";
-import transaction from "@/assets/black-transaction.png"
 import userIcon from "@/assets/user.png";
+import "../pages/adminTransactionsPage.css";
 
 const formatDate = (value) => {
   if (!value) return "—";
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 };
 
 const isOverdue = (tx) => {
@@ -14,6 +16,16 @@ const isOverdue = (tx) => {
   const due = new Date(tx.dueDate);
   return !Number.isNaN(due.getTime()) && due.getTime() < Date.now();
 };
+
+const getDisplayStatus = (tx) => {
+  if (isOverdue(tx)) return "overdue";
+  const status = String(tx?.status || "").toUpperCase();
+  if (status === "ACTIVE" || status === "BORROWED") return "active";
+  if (status === "COMPLETED" || status === "RETURNED") return "completed";
+  return "active";
+};
+
+const formatTxCode = (id) => `TRX-${id}`;
 
 const resolveAvatarUrl = (avatarUrl) => {
   if (!avatarUrl) return "";
@@ -29,19 +41,27 @@ const resolveFileUrl = (url) => {
   return `${base.replace(/\/$/, "")}${url.startsWith("/") ? "" : "/"}${url}`;
 };
 
-const formatCondition = (value) => {
-  if (!value) return "—";
-  return String(value)
-    .toLowerCase()
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-};
+function IconProof() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="4" y="5" width="16" height="14" rx="2" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="9" cy="10" r="1.5" fill="currentColor" />
+      <path d="M4 16l4.5-4.5 3 3L20 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function StatusBadge({ tx }) {
+  const status = getDisplayStatus(tx);
+  const label = status.charAt(0).toUpperCase() + status.slice(1);
+  return <span className={`admin-tx-status ${status}`}>{label}</span>;
+}
 
 const GlobalTransactions = () => {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   useEffect(() => {
     let cancelled = false;
@@ -51,12 +71,12 @@ const GlobalTransactions = () => {
       setError("");
 
       try {
-        const res = await getApiClient().request("/api/admin/transactions", {
+        const res = await getApiClient().request("/api/admin/transactions?page=0&size=3", {
           method: "GET",
         });
 
         const body = await res.json();
-        const rows = (body?.data || []).slice(0, 3); // remove .slice(...) if you want all
+        const rows = body?.data || [];
 
         if (!cancelled) setTransactions(rows);
       } catch (err) {
@@ -76,86 +96,97 @@ const GlobalTransactions = () => {
   }, []);
 
   return (
-    <section className="admin-card">
-      <div className="card-header">
-        <img className="card-header-icon-img" src={transaction} alt="" />
-        <span>Global Transactions</span>
+    <section className="admin-tx-card">
+      <div className="admin-tx-card-header">
+        <h2>Global Transactions</h2>
+        <button
+          type="button"
+          className="admin-tx-link"
+          onClick={() => navigate("/admin/transactions")}
+        >
+          View all
+        </button>
       </div>
 
-      <div className="table-responsive-wrapper">
-        <table className="admin-table">
+      <div className="admin-tx-table-wrap">
+        <table className="admin-tx-table">
           <thead>
             <tr>
+              <th>ID</th>
               <th>Borrower</th>
-              <th>Item Name</th>
-              <th>Borrow Date</th>
-              <th>Due Date</th>
-              <th>Return Date</th>
+              <th>Item</th>
+              <th>Borrowed</th>
               <th>Status</th>
-              <th>Condition</th>
               <th>Proof</th>
             </tr>
           </thead>
-
           <tbody>
             {loading && (
               <tr>
-                <td colSpan="8">Loading transactions...</td>
+                <td colSpan="6" className="empty-cell">Loading transactions...</td>
               </tr>
             )}
 
             {!loading && error && (
               <tr>
-                <td colSpan="8">{error}</td>
+                <td colSpan="6" className="empty-cell">{error}</td>
               </tr>
             )}
 
             {!loading && !error && transactions.length === 0 && (
               <tr>
-                <td colSpan="8">No transactions found.</td>
+                <td colSpan="6" className="empty-cell">No transactions found.</td>
               </tr>
             )}
 
             {!loading &&
               !error &&
-              transactions.map((tx) => (
-                <tr key={tx.transactionId}>
-                  <td>
-                    <div className="admin-user-cell">
-                      <img
-                        src={resolveAvatarUrl(tx.borrowerAvatarUrl) || userIcon}
-                        alt={tx.borrowerName || tx.borrowerEmail || "Borrower"}
-                        className="admin-user-avatar"
-                      />
-                      <span>{tx.borrowerName || tx.borrowerEmail || "—"}</span>
-                    </div>
-                  </td>
-                  <td>{tx.itemName}</td>
-                  <td>{formatDate(tx.borrowDate)}</td>
-                  <td>{formatDate(tx.dueDate)}</td>
-                  <td>{formatDate(tx.returnDate)}</td>
-                  <td>
-                    <span className={`badge ${isOverdue(tx) ? "overdue" : (tx.status || "").toLowerCase()}`}>
-                      {isOverdue(tx) ? "OVERDUE" : tx.status}
-                    </span>
-                  </td>
-                  <td>{formatCondition(tx.returnCondition)}</td>
-                  <td>
-                    {tx.returnProofImageUrl ? (
-                      <a
-                        href={resolveFileUrl(tx.returnProofImageUrl)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="proof-link"
-                      >
-                        View proof
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                </tr>
-              ))}
+              transactions.map((tx) => {
+                const borrowerName = tx.borrowerName || tx.borrowerEmail || "—";
+                return (
+                  <tr key={tx.transactionId}>
+                    <td>
+                      <span className="admin-tx-id">{formatTxCode(tx.transactionId)}</span>
+                    </td>
+                    <td>
+                      <div className="admin-tx-borrower-cell">
+                        <img
+                          src={resolveAvatarUrl(tx.borrowerAvatarUrl) || userIcon}
+                          alt={borrowerName}
+                          className="admin-tx-avatar"
+                        />
+                        <div className="admin-tx-borrower-meta">
+                          <strong>{borrowerName}</strong>
+                          <span>{formatDate(tx.borrowDate)}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="admin-tx-item-cell">
+                        <strong>{tx.itemName || "—"}</strong>
+                        <span>{tx.assetTag || "—"}</span>
+                      </div>
+                    </td>
+                    <td>{formatDate(tx.borrowDate)}</td>
+                    <td><StatusBadge tx={tx} /></td>
+                    <td>
+                      {tx.returnProofImageUrl ? (
+                        <a
+                          href={resolveFileUrl(tx.returnProofImageUrl)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="admin-tx-proof-btn"
+                        >
+                          <IconProof />
+                          Proof
+                        </a>
+                      ) : (
+                        <span className="admin-tx-proof-empty">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
           </tbody>
         </table>
       </div>
