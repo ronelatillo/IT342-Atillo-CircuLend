@@ -31,7 +31,8 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
             transactionId = item.transactionId,
             itemName = item.itemName,
             borrowDate = item.borrowDate,
-            dueDate = item.dueDate
+            dueDate = item.dueDate,
+            imageUrl = item.imageFileUrl
         ).show(parentFragmentManager, ReturnItemBottomSheetFragment.TAG)
     }
     private val historyAdapter = TransactionHistoryAdapter()
@@ -165,6 +166,7 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
                                 transactionId = it.transactionId,
                                 itemId = it.itemId,
                                 itemName = it.itemName,
+                                imageFileUrl = it.imageFileUrl,
                                 assetTag = it.assetTag,
                                 borrowDate = it.borrowDate,
                                 dueDate = it.dueDate,

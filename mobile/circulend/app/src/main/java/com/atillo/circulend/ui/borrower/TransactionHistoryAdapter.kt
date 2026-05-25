@@ -76,7 +76,7 @@ class TransactionHistoryAdapter : RecyclerView.Adapter<TransactionHistoryAdapter
             }
 
             Glide.with(itemView.context)
-                .load("https://picsum.photos/seed/history-${item.itemId}/120/120")
+                .load(resolveFileUrl(item.imageFileUrl))
                 .placeholder(R.drawable.ic_launcher_foreground)
                 .error(R.drawable.ic_launcher_foreground)
                 .centerCrop()
@@ -112,10 +112,12 @@ class TransactionHistoryAdapter : RecyclerView.Adapter<TransactionHistoryAdapter
                 }
         }
 
-        private fun resolveFileUrl(url: String): String {
-            if (url.startsWith("http://") || url.startsWith("https://")) return url
+        private fun resolveFileUrl(url: String?): String? {
+            val raw = url?.trim().orEmpty()
+            if (raw.isBlank()) return null
+            if (raw.startsWith("http://") || raw.startsWith("https://")) return raw
             val base = RetrofitClient.BASE_URL.trimEnd('/')
-            return if (url.startsWith("/")) "$base$url" else "$base/$url"
+            return if (raw.startsWith("/")) "$base$raw" else "$base/$raw"
         }
     }
 }

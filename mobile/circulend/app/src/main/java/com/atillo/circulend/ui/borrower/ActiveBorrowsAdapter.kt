@@ -8,6 +8,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.atillo.circulend.R
+import com.atillo.circulend.data.remote.RetrofitClient
 import com.bumptech.glide.Glide
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -17,6 +18,7 @@ data class DashboardTransactionUi(
     val transactionId: Long,
     val itemId: Long,
     val itemName: String,
+    val imageFileUrl: String?,
     val assetTag: String,
     val borrowDate: String,
     val dueDate: String?,
@@ -70,7 +72,7 @@ class ActiveBorrowsAdapter(
             )
 
             Glide.with(itemView.context)
-                .load("https://picsum.photos/seed/dashboard-${item.itemId}/200/200")
+                .load(resolveFileUrl(item.imageFileUrl))
                 .placeholder(R.drawable.ic_launcher_foreground)
                 .error(R.drawable.ic_launcher_foreground)
                 .centerCrop()
@@ -98,6 +100,14 @@ class ActiveBorrowsAdapter(
             } catch (_: Exception) {
                 false
             }
+        }
+
+        private fun resolveFileUrl(url: String?): String? {
+            val raw = url?.trim().orEmpty()
+            if (raw.isBlank()) return null
+            if (raw.startsWith("http://") || raw.startsWith("https://")) return raw
+            val base = RetrofitClient.BASE_URL.trimEnd('/')
+            return if (raw.startsWith("/")) "$base$raw" else "$base/$raw"
         }
     }
 }

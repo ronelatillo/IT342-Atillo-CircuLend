@@ -16,8 +16,10 @@ import androidx.core.os.bundleOf
 import com.atillo.circulend.R
 import com.atillo.circulend.data.repository.ReturnItemResult
 import com.atillo.circulend.data.repository.TransactionRepository
+import com.atillo.circulend.data.remote.RetrofitClient
 import com.atillo.circulend.ui.auth.LoginActivity
 import com.atillo.circulend.util.SessionManager
+import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -47,6 +49,7 @@ class ReturnItemBottomSheetFragment : BottomSheetDialogFragment(R.layout.bottom_
         val itemName = requireArguments().getString(ARG_ITEM_NAME).orEmpty()
         val borrowDate = requireArguments().getString(ARG_BORROW_DATE).orEmpty()
         val dueDate = requireArguments().getString(ARG_DUE_DATE)
+        val imageUrl = requireArguments().getString(ARG_IMAGE_URL)
 
         val tvReturnItemName = view.findViewById<TextView>(R.id.tvReturnItemName)
         val tvReturnBorrowed = view.findViewById<TextView>(R.id.tvReturnBorrowed)
@@ -66,7 +69,12 @@ class ReturnItemBottomSheetFragment : BottomSheetDialogFragment(R.layout.bottom_
         tvReturnBorrowed.text = "Borrowed: ${formatDate(borrowDate)}"
         tvReturnDueDate.text = "Due date: ${dueDate?.let { formatDate(it) } ?: "—"}"
         tvReturnRecordedDate.text = "Return recorded on ${formatDate(LocalDateTime.now().toString())}"
-        ivPlaceholder.setImageResource(R.drawable.ic_launcher_foreground)
+        Glide.with(this)
+            .load(resolveFileUrl(imageUrl))
+            .placeholder(R.drawable.ic_launcher_foreground)
+            .error(R.drawable.ic_launcher_foreground)
+            .centerCrop()
+            .into(ivPlaceholder)
         tvReturnPhotoFileName.visibility = View.GONE
 
         fun renderConditionSelection() {
@@ -149,19 +157,22 @@ class ReturnItemBottomSheetFragment : BottomSheetDialogFragment(R.layout.bottom_
         private const val ARG_ITEM_NAME = "arg_item_name"
         private const val ARG_BORROW_DATE = "arg_borrow_date"
         private const val ARG_DUE_DATE = "arg_due_date"
+        private const val ARG_IMAGE_URL = "arg_image_url"
 
         fun newInstance(
             transactionId: Long,
             itemName: String,
             borrowDate: String,
-            dueDate: String?
+            dueDate: String?,
+            imageUrl: String?
         ): ReturnItemBottomSheetFragment {
             return ReturnItemBottomSheetFragment().apply {
                 arguments = bundleOf(
                     ARG_TRANSACTION_ID to transactionId,
                     ARG_ITEM_NAME to itemName,
                     ARG_BORROW_DATE to borrowDate,
-                    ARG_DUE_DATE to dueDate
+                    ARG_DUE_DATE to dueDate,
+                    ARG_IMAGE_URL to imageUrl
                 )
             }
         }
@@ -182,7 +193,6 @@ class ReturnItemBottomSheetFragment : BottomSheetDialogFragment(R.layout.bottom_
             button.insetBottom = 0
             button.cornerRadius = 18
             button.iconTint = ColorStateList.valueOf(if (selected) 0xFF0F9C95.toInt() else 0xFF6B7280.toInt())
-            button.iconSize = 18
             button.typeface = Typeface.DEFAULT_BOLD
             if (selected) {
                 button.backgroundTintList = ColorStateList.valueOf(0xFFE6FAF8.toInt())
@@ -195,6 +205,14 @@ class ReturnItemBottomSheetFragment : BottomSheetDialogFragment(R.layout.bottom_
                 button.strokeColor = ColorStateList.valueOf(0xFFD7DEE8.toInt())
             }
             button.strokeWidth = 2
+        }
+
+        private fun resolveFileUrl(url: String?): String? {
+            val raw = url?.trim().orEmpty()
+            if (raw.isBlank()) return null
+            if (raw.startsWith("http://") || raw.startsWith("https://")) return raw
+            val base = RetrofitClient.BASE_URL.trimEnd('/')
+            return if (raw.startsWith("/")) "$base$raw" else "$base/$raw"
         }
     }
 }
