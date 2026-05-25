@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { getApiClient } from "@/shared/api/client/ApiClientSingleton";
-import usersIcon from "@/assets/user.png"
 import userIcon from "@/assets/user.png";
+import "../pages/adminUsersPage.css";
 
 const resolveAvatarUrl = (avatarUrl) => {
   if (!avatarUrl) return "";
@@ -10,10 +11,28 @@ const resolveAvatarUrl = (avatarUrl) => {
   return `${base.replace(/\/$/, "")}${avatarUrl.startsWith("/") ? "" : "/"}${avatarUrl}`;
 };
 
+const formatUserCode = (userId) => `USR-${String(userId).padStart(4, "0")}`;
+
+const getRoleClass = (role) => {
+  const normalized = String(role || "").toUpperCase();
+  if (normalized === "BORROWER") return "borrower";
+  if (normalized === "ADMIN") return "admin";
+  return "default";
+};
+
+function IconArrow() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const UserManagementTable = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   useEffect(() => {
     let cancelled = false;
@@ -48,66 +67,87 @@ const UserManagementTable = () => {
   }, []);
 
   return (
-    <section className="admin-card">
-      <div className="card-header">
-        <img className="card-header-icon-img" src={usersIcon} alt="" /> User Management
+    <section className="admin-users-card">
+      <div className="admin-users-card-header">
+        <h2>User Management</h2>
+        <button
+          type="button"
+          className="admin-users-link"
+          onClick={() => navigate("/admin/users")}
+        >
+          View all
+        </button>
       </div>
 
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {loading && (
+      <div className="admin-users-table-wrap">
+        <table className="admin-users-table">
+          <thead>
             <tr>
-              <td colSpan="4">Loading users...</td>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Actions</th>
             </tr>
-          )}
+          </thead>
+          <tbody>
+            {loading && (
+              <tr>
+                <td colSpan="3" className="empty-cell">Loading users...</td>
+              </tr>
+            )}
 
-          {!loading && error && (
-            <tr>
-              <td colSpan="4">{error}</td>
-            </tr>
-          )}
+            {!loading && error && (
+              <tr>
+                <td colSpan="3" className="empty-cell">{error}</td>
+              </tr>
+            )}
 
-          {!loading && !error && users.length === 0 && (
-            <tr>
-              <td colSpan="4">No users found.</td>
-            </tr>
-          )}
+            {!loading && !error && users.length === 0 && (
+              <tr>
+                <td colSpan="3" className="empty-cell">No users found.</td>
+              </tr>
+            )}
 
-          {!loading &&
-            !error &&
-            users.map((user) => {
-              const fullName = `${user.firstname || ""} ${user.lastname || ""}`.trim();
-              return (
-                <tr key={user.userId}>
-                  <td>
-                    <div className="admin-user-cell">
-                      <img
-                        src={resolveAvatarUrl(user.avatarUrl) || userIcon}
-                        alt={fullName || "User"}
-                        className="admin-user-avatar"
-                      />
-                      <span>{fullName || "—"}</span>
-                    </div>
-                  </td>
-                  <td>{user.email || "—"}</td>
-                  <td>{user.role || "—"}</td>
-                  <td>
-                    <button className="btn-small" style={{backgroundColor: "#5a67d8", color: "white"}}>View</button>
-                  </td>
-                </tr>
-              );
-            })}
-        </tbody>
-      </table>
+            {!loading &&
+              !error &&
+              users.map((user) => {
+                const fullName = `${user.firstname || ""} ${user.lastname || ""}`.trim();
+                const roleClass = getRoleClass(user.role);
+                return (
+                  <tr key={user.userId}>
+                    <td>
+                      <div className="admin-users-name-cell">
+                        <img
+                          src={resolveAvatarUrl(user.avatarUrl) || userIcon}
+                          alt={fullName || "User"}
+                          className="admin-users-avatar"
+                        />
+                        <div className="admin-users-name-meta">
+                          <strong>{fullName || "—"}</strong>
+                          <span>{formatUserCode(user.userId)}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`admin-users-role ${roleClass}`}>
+                        {(user.role || "—").toUpperCase()}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="admin-users-view-btn"
+                        onClick={() => navigate(`/admin/users/${user.userId}`)}
+                      >
+                        View
+                        <IconArrow />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 };
