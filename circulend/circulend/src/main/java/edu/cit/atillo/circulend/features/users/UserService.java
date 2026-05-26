@@ -1,11 +1,18 @@
 package edu.cit.atillo.circulend.features.users;
 
+import edu.cit.atillo.circulend.entity.AuditLog;
+import edu.cit.atillo.circulend.entity.Transaction;
 import edu.cit.atillo.circulend.entity.User;
+import edu.cit.atillo.circulend.entity.enums.AuditActionType;
 import edu.cit.atillo.circulend.entity.enums.AuthProvider;
+import edu.cit.atillo.circulend.entity.enums.TransactionStatus;
 import edu.cit.atillo.circulend.features.auth.AuthException;
+import edu.cit.atillo.circulend.features.shared.service.EmailService;
 import edu.cit.atillo.circulend.features.shared.storage.FileStorageService;
 import edu.cit.atillo.circulend.features.users.dto.ChangePasswordRequestDTO;
 import edu.cit.atillo.circulend.features.users.dto.UserResponseDTO;
+import edu.cit.atillo.circulend.repository.AuditLogRepository;
+import edu.cit.atillo.circulend.repository.TransactionRepository;
 import edu.cit.atillo.circulend.repository.UserRepository;
 import edu.cit.atillo.circulend.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
@@ -13,17 +20,24 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
 
     private final UserRepository userRepository;
+    private final TransactionRepository transactionRepository;
+    private final AuditLogRepository auditLogRepository;
     private final CurrentUserService currentUserService;
     private final FileStorageService fileStorageService;
+    private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
 
     public List<UserResponseDTO> listUsers(int page, int size) {
@@ -64,6 +78,52 @@ public class UserService {
         return UserResponseDTO.fromUser(saved);
     }
 
+    @Transactional
+    public String sendOverdueReminder(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "DB-001: User not found"));
+
+        LocalDateTime now = LocalDateTime.now();
+        List<Transaction> overdue = transactionRepository.findByUserUserIdOrderByBorrowDateDesc(userId)
+                .stream()
+                .filter(tx -> tx.getStatus() == TransactionStatus.ACTIVE)
+                .filter(tx -> tx.getDueDate() != null && tx.getDueDate().isBefore(now))
+                .toList();
+
+        if (overdue.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "BUSINESS-003: No overdue items for this user"
+            );
+        }
+
+        String firstName = user.getFirstName() != null && !user.getFirstName().isBlank()
+                ? user.getFirstName()
+                : "User";
+        String itemLines = overdue.stream()
+                .map(tx -> "- " + tx.getItem().getName()
+                        + " (due " + tx.getDueDate().toLocalDate() + ")")
+                .collect(Collectors.joining("\n"));
+
+        boolean sent = emailService.sendOverdueReminder(user.getEmail(), firstName, itemLines);
+        writeSmtpAudit(
+                user,
+                sent,
+                sent
+                        ? "Overdue return reminder sent for " + overdue.size() + " item(s)"
+                        : "Overdue return reminder failed for " + overdue.size() + " item(s)"
+        );
+
+        if (!sent) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "SMTP-001: Failed to send reminder email"
+            );
+        }
+
+        return "Reminder email sent successfully.";
+    }
+
     public void changeCurrentUserPassword(ChangePasswordRequestDTO request) {
         User user = getCurrentUserEntity();
         if (user.getAuthProvider() != AuthProvider.LOCAL) {
@@ -102,5 +162,13 @@ public class UserService {
                         "Invalid or expired token",
                         HttpStatus.UNAUTHORIZED
                 ));
+    }
+
+    private void writeSmtpAudit(User user, boolean sent, String description) {
+        AuditLog log = new AuditLog();
+        log.setUser(user);
+        log.setActionType(sent ? AuditActionType.SMTP_SENT : AuditActionType.SMTP_FAILED);
+        log.setDescription(description);
+        auditLogRepository.save(log);
     }
 }

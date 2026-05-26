@@ -1,10 +1,11 @@
 .user-detail-page {
   padding: 24px 40px 40px;
-  max-width: 1400px;
+  min-width: 1300px;
   margin: 0 auto;
 }
 
 .user-detail-page .alert,
+.user-detail-page .alert-success,
 .user-detail-page .alert-error {
   padding: 12px 16px;
   border-radius: 8px;
@@ -16,6 +17,12 @@
   background: #f0fdfa;
   color: #0f766e;
   border: 1px solid #99f6e4;
+}
+
+.user-detail-page .alert-success {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
 }
 
 .user-detail-page .alert-error {
@@ -153,130 +160,22 @@
   flex-shrink: 0;
 }
 
-.user-profile-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.user-outline-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1px solid #d1d5db;
-  background: #fff;
-  color: #374151;
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.user-outline-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.user-outline-btn:hover {
-  background: #f9fafb;
-}
-
-.user-deactivate-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  margin-top: 10px;
-  border: 1px solid #fca5a5;
-  background: #fff;
-  color: #dc2626;
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.user-deactivate-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.user-deactivate-btn:hover {
-  background: #fef2f2;
-}
-
-/* ── Admin notes card ── */
-
-.user-notes-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.user-activity-card-header {
   padding: 16px 20px;
   border-bottom: 1px solid #f3f4f6;
+}
+
+.user-activity-card-header h2 {
+  margin: 0;
   font-size: 1rem;
   font-weight: 700;
   color: #111827;
 }
 
-.user-notes-header svg {
-  width: 18px;
-  height: 18px;
-  color: #6b7280;
-}
-
-.user-notes-textarea {
-  width: 100%;
-  min-height: 88px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 12px;
-  font-size: 0.9rem;
-  font-family: inherit;
-  color: #374151;
-  resize: vertical;
-  box-sizing: border-box;
-}
-
-.user-notes-textarea::placeholder {
-  color: #9ca3af;
-}
-
-.user-notes-textarea:focus {
-  outline: none;
-  border-color: #2dd4bf;
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.15);
-}
-
-.user-notes-save-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 10px;
-}
-
-.user-save-note-btn {
-  border: none;
-  background: #2dd4bf;
-  color: #fff;
-  border-radius: 8px;
-  padding: 8px 16px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.user-save-note-btn:hover {
-  background: #14b8a6;
-}
-
 .user-recent-activity {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid #f3f4f6;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
 .user-recent-activity h3 {
@@ -382,8 +281,13 @@
   height: 16px;
 }
 
-.user-reminder-btn:hover {
+.user-reminder-btn:hover:not(:disabled) {
   background: #14b8a6;
+}
+
+.user-reminder-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .user-stats-grid {
