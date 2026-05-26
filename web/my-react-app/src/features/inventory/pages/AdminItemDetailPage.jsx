@@ -1,30 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import AdminNavbar from "@/features/admin/components/AdminNavbar";
-import Footer from "@/shared/layout/Footer";
+import AdminSidebar from "@/features/admin/components/AdminSidebar";
+import ItemFormModal, { EMPTY_ITEM_FORM } from "@/features/inventory/components/ItemFormModal";
+import { getCategoryIcon } from "@/shared/constants/categoryIcons";
 import { getApiClient } from "@/shared/api/client/ApiClientSingleton";
+import "@/features/admin/pages/AdminDashboard.css";
 import "./adminItemDetailPage.css";
-import electronics from "@/assets/electronics.png"
-import exercise from "@/assets/exercise.png"
-import sports from "@/assets/sports.png"
-import technology from "@/assets/technology.png"
-import instruments from "@/assets/instruments.png"
 
-const CATEGORY_ICONS = {
-  electronics,
-  exercise,
-  sports,
-  technology,
-  instruments,
-};
-
-const initialForm = {
-  name: "",
-  description: "",
-  assetTag: "",
-  categoryId: "",
-  imageFile: null,
-};
+const initialForm = { ...EMPTY_ITEM_FORM };
 
 async function requestJson(path, options = {}) {
   const res = await getApiClient().request(path, options);
@@ -47,12 +31,78 @@ async function requestJson(path, options = {}) {
   return body;
 }
 
-function formatDate(v) {
-  if (!v) return "—";
-  const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString();
+const resolveFileUrl = (url) => {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  const base = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+  return `${base.replace(/\/$/, "")}${url.startsWith("/") ? "" : "/"}${url}`;
+};
+
+const formatShortDate = (value) => {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const year = String(d.getFullYear()).slice(-2);
+  return `${day}-${month}-${year}`;
+};
+
+const formatItemCode = (id) => `ITM-${String(id).padStart(4, "0")}`;
+
+const normalizeTxStatus = (status) => {
+  const s = String(status || "").toUpperCase();
+  if (s === "ACTIVE" || s === "BORROWED") return "ACTIVE";
+  if (s === "COMPLETED" || s === "RETURNED") return "COMPLETED";
+  return s;
+};
+
+const getStatusClass = (status) => {
+  const normalized = String(status || "").toLowerCase();
+  if (normalized === "available") return "available";
+  if (normalized === "borrowed") return "borrowed";
+  if (normalized === "maintenance") return "maintenance";
+  return "default";
+};
+
+const getStatusLabel = (status) => {
+  const normalized = String(status || "").toLowerCase();
+  if (normalized === "available") return "Available";
+  if (normalized === "borrowed") return "Borrowed";
+  if (normalized === "maintenance") return "Maintenance";
+  return status || "—";
+};
+
+const formatBorrowerLabel = (tx) => {
+  const name = tx?.borrowerName || tx?.borrowerEmail || "Unknown";
+  const userId = tx?.userId ?? "—";
+  return `${name} (ID:${userId})`;
+};
+
+const formatTxLine = (tx) => {
+  const date = formatShortDate(tx.returnDate || tx.borrowDate);
+  const borrower = formatBorrowerLabel(tx);
+  if (normalizeTxStatus(tx.status) === "COMPLETED") {
+    return `${date}: Returned by ${borrower}`;
+  }
+  return `${date}: Borrowed by ${borrower}`;
+};
+
+function IconEdit() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M14.5 5.5l4 4L9 19H5v-4L14.5 5.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    </svg>
+  );
 }
 
+function IconTrash() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export default function AdminItemDetailPage() {
   const { id } = useParams();
@@ -73,14 +123,10 @@ export default function AdminItemDetailPage() {
   const currentHolder = useMemo(() => {
     const activeTx = itemTx.find((tx) => normalizeTxStatus(tx.status) === "ACTIVE");
     if (!activeTx) return null;
-    return activeTx.borrowerName || activeTx.borrowerEmail || `User ID: ${activeTx.userId ?? "—"}`;
+    return formatBorrowerLabel(activeTx);
   }, [itemTx]);
 
-  const last3 = useMemo(() => {
-    return itemTx
-      .filter((tx) => normalizeTxStatus(tx.status) === "COMPLETED")
-      .slice(0, 3);
-  }, [itemTx]);
+  const last3 = useMemo(() => itemTx.slice(0, 3), [itemTx]);
 
   const loadDetail = async () => {
     setLoading(true);
@@ -138,17 +184,18 @@ export default function AdminItemDetailPage() {
     setActionError("");
   };
 
-  const onFormChange = (e) => {
-    const { name, value, files } = e.target;
-    if (name === "imageFile") {
-      setForm((prev) => ({ ...prev, imageFile: files?.[0] || null }));
+  const onFormChange = (event) => {
+    if (event?.name === "imageFile") {
+      setForm((prev) => ({ ...prev, imageFile: event.value }));
       return;
     }
+
+    const { name, value } = event.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleEditSubmit = async (e) => {
-    e.preventDefault();
+  const handleEditSubmit = async (event) => {
+    event.preventDefault();
     setSubmitting(true);
     setActionError("");
 
@@ -174,20 +221,6 @@ export default function AdminItemDetailPage() {
     }
   };
 
-  function normalizeTxStatus(status) {
-    const s = String(status || "").toUpperCase();
-    if (s === "ACTIVE" || s === "BORROWED") return "ACTIVE";
-    if (s === "COMPLETED" || s === "RETURNED") return "COMPLETED";
-    return s;
-  }
-
-  function displayTxStatus(status) {
-    const s = normalizeTxStatus(status);
-    if (s === "ACTIVE") return "Borrowed";
-    if (s === "COMPLETED") return "Completed";
-    return s || "—";
-  }
-
   const handleDelete = async () => {
     if (!item) return;
     const ok = window.confirm(`Delete "${item.name}"?`);
@@ -200,142 +233,159 @@ export default function AdminItemDetailPage() {
       setActionError(err.message || "Failed to delete item.");
     }
   };
-  function normalizeCategoryKey(categoryName) {
-    // handles "Electronics", "electornics", "electronic items", etc.
-    const raw = String(categoryName || "").toLowerCase().trim();
-    if (raw.includes("electornic")) return "electronics"; // typo-safe
-    if (raw.includes("electronic")) return "electronics";
-    if (raw.includes("exercise") || raw.includes("fitness") || raw.includes("gym")) return "exercise";
-    if (raw.includes("sport")) return "sports";
-    if (raw.includes("instrument")) return "instruments";
-    if (raw.includes("tech") || raw.includes("gadget")) return "technology";
-    return "technology"; // fallback
-  }
-  function getCategoryIcon(categoryName) {
-    const key = normalizeCategoryKey(categoryName);
-    return CATEGORY_ICONS[key] || technology;
-  }
-
-  if (loading) return <div className="admin-item-page"><AdminNavbar /><main className="admin-item-main"><div className="alert">Loading item details...</div></main><Footer /></div>;
-  if (error || !item) return <div className="admin-item-page"><AdminNavbar /><main className="admin-item-main"><div className="alert error">{error || "Item not found."}</div></main><Footer /></div>;
 
   return (
-    <div className="admin-item-page">
-      <AdminNavbar />
+    <div className="admin-layout">
+      <AdminSidebar />
+      <div className="admin-main-content">
+        <AdminNavbar />
 
-      <main className="admin-item-main">
-        <h1 className="admin-item-title">Item Details</h1>
-
-        <section className="admin-item-top">
-          <div className="admin-item-image-wrap">
-            <img
-              src={item.imageFileUrl || "https://via.placeholder.com/900x560"}
-              alt={item.name}
-              className="admin-item-image"
-            />
-          </div>
-
-          <aside className="admin-item-panel">
-            <h2>{item.name}</h2>
-
-            <p className="admin-item-category">
-              <img
-                src={getCategoryIcon(item.categoryName)}
-                alt={item.categoryName || "Category"}
-                className="inline-icon"
-              />
-              <span>{item.categoryName || "Uncategorized"}</span>
-            </p>
-
-            <div className={`detail-status ${String(item.status || "").toLowerCase()}`}>
-              
-              <span>● {item.status || "—"}</span>
+        <div className="admin-item-page">
+          <header className="admin-item-header">
+            <div className="admin-item-header-text">
+              <h1>Item Details</h1>
+              <p>Review item information, borrowing history, and manage inventory records.</p>
             </div>
-
-            <hr />
-
-            <h3>Description</h3>
-            <p className="admin-item-description">{item.description || "No description available."}</p>
-
-            <div className="admin-details-box">
-              <h4>Admin Details</h4>
-              <p><strong>Current Holder:</strong> {currentHolder || "None"}</p>
-
-              <h5>Last 3 transactions</h5>
-              {last3.length === 0 ? (
-                <p className="muted">No transactions yet.</p>
-              ) : (
-                <ul className="tx-list">
-                  {last3.map((tx) => (
-                    <li key={tx.transactionId}>
-                      {formatDate(tx.borrowDate)}: {displayTxStatus(tx.status)} by {tx.borrowerName || tx.borrowerEmail || `User #${tx.userId}`}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {actionError && <div className="alert error">{actionError}</div>}
-
-            <div className="admin-item-actions">
-              <button type="button" className="edit-btn" onClick={openEditModal}>Edit Item</button>
-              <button type="button" className="delete-btn" onClick={handleDelete}>Delete Item</button>
-            </div>
-          </aside>
-        </section>
-
-        <section className="admin-similar-section">
-          <div className="admin-similar-header">
-            <h3>Similar Items</h3>
-            <button type="button" className="see-all-btn" onClick={() => navigate("/admin/inventory")}>
-              See All
+            <button
+              type="button"
+              className="admin-item-back-btn"
+              onClick={() => navigate("/admin/inventory")}
+            >
+              Back to Inventory
             </button>
-          </div>
+          </header>
 
-          <div className="admin-similar-grid">
-            {similarItems.length > 0 ? (
-              similarItems.map((s) => (
-                <article key={s.itemId} className="admin-similar-card">
-                  <img src={s.imageFileUrl || "https://via.placeholder.com/320x200"} alt={s.name} />
-                  <div className="admin-similar-body">
-                    <h4>{s.name}</h4>
-                    <p>{s.categoryName || "Uncategorized"}</p>
-                    <button type="button" onClick={() => navigate(`/admin/items/${s.itemId}`)}>View Details</button>
+          {loading && <div className="alert">Loading item details...</div>}
+          {!loading && error && <div className="alert-error">{error || "Item not found."}</div>}
+
+          {!loading && !error && item && (
+            <>
+              {actionError && !modalOpen && <div className="alert-error">{actionError}</div>}
+
+              <section className="admin-item-top">
+                <div className="admin-item-card admin-item-image-wrap">
+                  <img
+                    src={resolveFileUrl(item.imageFileUrl) || "https://via.placeholder.com/900x560"}
+                    alt={item.name}
+                    className="admin-item-image"
+                  />
+                </div>
+
+                <aside className="admin-item-card admin-item-panel">
+                  <h2 className="admin-item-name">{item.name}</h2>
+
+                  <p className="admin-item-id-line">
+                    <strong>Item ID:</strong> {formatItemCode(item.itemId)}
+                  </p>
+
+                  <p className="admin-item-category-line">
+                    {getCategoryIcon(item.categoryName) && (
+                      <img src={getCategoryIcon(item.categoryName)} alt="" />
+                    )}
+                    <span>{item.categoryName || "Uncategorized"}</span>
+                  </p>
+
+                  <hr className="admin-item-divider" />
+
+                  <div className={`admin-item-status-pill ${getStatusClass(item.status)}`}>
+                    <span className="admin-item-status-dot" aria-hidden="true" />
+                    {getStatusLabel(item.status)}
                   </div>
-                </article>
-              ))
-            ) : (
-              <div className="alert">No similar items found.</div>
-            )}
-          </div>
-        </section>
-      </main>
 
-      <Footer />
+                  <hr className="admin-item-divider" />
 
-      {modalOpen && (
-        <div className="inv-modal-backdrop">
-          <div className="inv-modal">
-            <h2>Edit Item</h2>
-            <form onSubmit={handleEditSubmit} className="inv-form">
-              <label>Name<input name="name" value={form.name} onChange={onFormChange} required /></label>
-              <label>Description<textarea name="description" value={form.description} onChange={onFormChange} rows={3} /></label>
-              <label>Asset Tag<input name="assetTag" value={form.assetTag} onChange={onFormChange} required /></label>
-              <label>Category ID<input name="categoryId" type="number" value={form.categoryId} onChange={onFormChange} required /></label>
-              <label>Replace Image (optional)<input name="imageFile" type="file" accept="image/png,image/jpeg,image/webp" onChange={onFormChange} /></label>
+                  <h3 className="admin-item-desc-heading">Description</h3>
+                  <p className="admin-item-description">{item.description || "No description available."}</p>
 
-              {actionError && <div className="alert error">{actionError}</div>}
+                  <div className="admin-item-details-box">
+                    <h4>Admin Details</h4>
+                    <p>
+                      <strong>Asset Tag:</strong> {item.assetTag || "—"}
+                    </p>
+                    <p>
+                      <strong>Current Holder:</strong> {currentHolder || "None"}
+                    </p>
 
-              <div className="inv-modal-actions">
-                <button type="button" onClick={closeModal} disabled={submitting} style={{color:"white"}}>Cancel</button>
-                <button type="submit" className="btn-add-item" disabled={submitting}>
-                  {submitting ? "Saving..." : "Update Item"}
-                </button>
-              </div>
-            </form>
-          </div>
+                    <h5>Last 3 transactions</h5>
+                    {last3.length === 0 ? (
+                      <p className="admin-item-muted">No transactions yet.</p>
+                    ) : (
+                      <ul className="admin-item-tx-list">
+                        {last3.map((tx) => (
+                          <li key={tx.transactionId}>{formatTxLine(tx)}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <hr className="admin-item-divider" />
+
+                  <div className="admin-item-actions">
+                    <button type="button" className="admin-item-edit-btn" onClick={openEditModal}>
+                      <IconEdit />
+                      Edit Item
+                    </button>
+                    <button type="button" className="admin-item-delete-btn" onClick={handleDelete}>
+                      <IconTrash />
+                      Delete Item
+                    </button>
+                  </div>
+                </aside>
+              </section>
+
+              <section className="admin-item-similar-section">
+                <div className="admin-item-similar-header">
+                  <h3>Similar Items</h3>
+                  <button
+                    type="button"
+                    className="admin-item-see-all-btn"
+                    onClick={() => navigate("/admin/inventory")}
+                  >
+                    See All
+                  </button>
+                </div>
+
+                {similarItems.length === 0 ? (
+                  <div className="admin-item-similar-empty">No similar items found.</div>
+                ) : (
+                  <div className="admin-item-similar-grid">
+                    {similarItems.map((similar) => (
+                      <article key={similar.itemId} className="admin-item-similar-card">
+                        <img
+                          src={resolveFileUrl(similar.imageFileUrl) || "https://via.placeholder.com/320x200"}
+                          alt={similar.name}
+                        />
+                        <div className="admin-item-similar-body">
+                          <h4>{similar.name}</h4>
+                          <p>{similar.categoryName || "Uncategorized"}</p>
+                          <button type="button" onClick={() => navigate(`/admin/items/${similar.itemId}`)}>
+                            View Details
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
         </div>
-      )}
+      </div>
+
+      <ItemFormModal
+        isOpen={modalOpen}
+        mode="edit"
+        title="Edit Item"
+        subtitle="Update item details, category, asset tag, or replace the image."
+        submitLabel="Save Changes"
+        form={form}
+        onChange={onFormChange}
+        onSubmit={handleEditSubmit}
+        onClose={closeModal}
+        submitting={submitting}
+        error={actionError}
+        existingImageUrl={item?.imageFileUrl || ""}
+      />
     </div>
   );
 }
