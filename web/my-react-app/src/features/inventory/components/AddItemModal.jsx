@@ -1,13 +1,6 @@
 import React, { useState } from "react";
 import { getApiClient } from "@/shared/api/client/ApiClientSingleton";
-
-const initialForm = {
-  name: "",
-  description: "",
-  assetTag: "",
-  categoryId: "",
-  imageFile: null,
-};
+import ItemFormModal, { EMPTY_ITEM_FORM } from "./ItemFormModal";
 
 async function requestJson(path, options = {}) {
   const res = await getApiClient().request(path, options);
@@ -28,30 +21,29 @@ async function requestJson(path, options = {}) {
 }
 
 export default function AddItemModal({ isOpen, onClose, onCreated }) {
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(EMPTY_ITEM_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  if (!isOpen) return null;
-
-  const onFormChange = (e) => {
-    const { name, value, files } = e.target;
-    if (name === "imageFile") {
-      setForm((prev) => ({ ...prev, imageFile: files?.[0] || null }));
+  const onFormChange = (event) => {
+    if (event?.name === "imageFile") {
+      setForm((prev) => ({ ...prev, imageFile: event.value }));
       return;
     }
+
+    const { name, value } = event.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleClose = () => {
     if (submitting) return;
-    setForm(initialForm);
+    setForm(EMPTY_ITEM_FORM);
     setError("");
     onClose?.();
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError("");
     setSubmitting(true);
 
@@ -69,7 +61,9 @@ export default function AddItemModal({ isOpen, onClose, onCreated }) {
 
       const body = await requestJson("/api/admin/items", { method: "POST", body: fd });
 
-      handleClose();
+      setForm(EMPTY_ITEM_FORM);
+      setError("");
+      onClose?.();
       onCreated?.(body?.data);
     } catch (err) {
       setError(err.message || "Failed to add item.");
@@ -79,26 +73,18 @@ export default function AddItemModal({ isOpen, onClose, onCreated }) {
   };
 
   return (
-    <div className="inv-modal-backdrop">
-      <div className="inv-modal">
-        <h2>Add New Item</h2>
-        <form onSubmit={handleSubmit} className="inv-form">
-          <label>Name<input name="name" value={form.name} onChange={onFormChange} required /></label>
-          <label>Description<textarea name="description" value={form.description} onChange={onFormChange} rows={3} /></label>
-          <label>Asset Tag<input name="assetTag" value={form.assetTag} onChange={onFormChange} required /></label>
-          <label>Category ID<input name="categoryId" type="number" value={form.categoryId} onChange={onFormChange} required /></label>
-          <label>Item Image<input name="imageFile" type="file" accept="image/png,image/jpeg,image/webp" onChange={onFormChange} /></label>
-
-          {error && <div className="alert error">{error}</div>}
-
-          <div className="inv-modal-actions">
-            <button type="button" onClick={handleClose} disabled={submitting} className="cancel-btn">Cancel</button>
-            <button type="submit" className="btn-add-item" disabled={submitting}>
-              {submitting ? "Saving..." : "Add Item"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <ItemFormModal
+      isOpen={isOpen}
+      mode="create"
+      title="Add New Item"
+      subtitle="Create a new inventory item with name, tag, category, and optional image."
+      submitLabel="Add Item"
+      form={form}
+      onChange={onFormChange}
+      onSubmit={handleSubmit}
+      onClose={handleClose}
+      submitting={submitting}
+      error={error}
+    />
   );
 }

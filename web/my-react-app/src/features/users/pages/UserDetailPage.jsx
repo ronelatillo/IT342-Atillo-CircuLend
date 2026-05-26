@@ -80,68 +80,11 @@ function IconMail() {
   );
 }
 
-function IconPhone() {
-  return (
-    <svg className="user-contact-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M6.5 4h3l1.2 3.2-1.8 1.2a12 12 0 0 0 5.9 5.9l1.2-1.8L19 13.5V16.5a1.5 1.5 0 0 1-1.5 1.5C9.8 18 6 14.2 6 6.5A1.5 1.5 0 0 1 7.5 5Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function IconClock() {
   return (
     <svg className="user-contact-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.8" />
       <path d="M12 8v4.5l3 1.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function IconMessage() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H9l-4 3.5V6.5Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function IconEdit() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M14.5 5.5l4 4L9 19H5v-4L14.5 5.5Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function IconBan() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M7.5 16.5 16.5 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function IconNotepad() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="5" y="4" width="14" height="16" rx="2" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M9 9h6M9 13h6M9 17h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }
@@ -216,6 +159,9 @@ export default function UserDetailPage() {
   const [error, setError] = useState("");
   const [txPage, setTxPage] = useState(0);
   const [txSearch, setTxSearch] = useState("");
+  const [reminderLoading, setReminderLoading] = useState(false);
+  const [reminderMessage, setReminderMessage] = useState("");
+  const [reminderError, setReminderError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -331,6 +277,40 @@ export default function UserDetailPage() {
     ? `Joined ${formatDate(user.createdAt)}`
     : "—";
 
+  const loadActivity = async () => {
+    const logsRes = await getApiClient().request("/api/admin/logs?page=0&size=200", { method: "GET" });
+    const logsBody = await logsRes.json();
+    const userLogs = (logsBody?.data || [])
+      .filter((log) => Number(log.userId) === Number(id))
+      .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0))
+      .slice(0, ACTIVITY_LIMIT);
+    setActivityRows(userLogs);
+  };
+
+  const handleSendReminder = async () => {
+    if (!user || stats.overdue === 0 || reminderLoading) return;
+
+    setReminderLoading(true);
+    setReminderMessage("");
+    setReminderError("");
+
+    try {
+      const res = await getApiClient().request(`/api/admin/users/${user.userId}/reminder`, {
+        method: "POST",
+      });
+      const body = await res.json();
+      if (!res.ok || body?.success === false) {
+        throw new Error(body?.error?.message || body?.message || "Failed to send reminder.");
+      }
+      setReminderMessage(body?.data || "Reminder email sent successfully.");
+      await loadActivity();
+    } catch (err) {
+      setReminderError(err.message || "Failed to send reminder.");
+    } finally {
+      setReminderLoading(false);
+    }
+  };
+
   return (
     <div className="admin-layout">
       <AdminSidebar />
@@ -351,6 +331,8 @@ export default function UserDetailPage() {
 
           {loading && <div className="alert">Loading user details...</div>}
           {!loading && error && <div className="alert-error">{error}</div>}
+          {!loading && !error && reminderMessage && <div className="alert-success">{reminderMessage}</div>}
+          {!loading && !error && reminderError && <div className="alert-error">{reminderError}</div>}
 
           {!loading && !error && user && (
             <div className="user-detail-grid">
@@ -376,77 +358,42 @@ export default function UserDetailPage() {
                         <span>{user.email || "—"}</span>
                       </li>
                       <li className="user-contact-item">
-                        <IconPhone />
-                        <span>—</span>
-                      </li>
-                      <li className="user-contact-item">
                         <IconClock />
                         <span>{joinedLabel}</span>
                       </li>
                     </ul>
-
-                    <div className="user-profile-actions">
-                      <button type="button" className="user-outline-btn">
-                        <IconMessage />
-                        Message
-                      </button>
-                      <button type="button" className="user-outline-btn">
-                        <IconEdit />
-                        Edit Profile
-                      </button>
-                    </div>
-
-                    <button type="button" className="user-deactivate-btn">
-                      <IconBan />
-                      Deactivate Account
-                    </button>
                   </div>
                 </section>
 
                 <section className="user-detail-card">
-                  <div className="user-notes-header">
-                    <IconNotepad />
-                    <span>Admin Notes</span>
+                  <div className="user-activity-card-header">
+                    <h2>Recent Activity</h2>
                   </div>
                   <div className="user-detail-card-body">
-                    <textarea
-                      className="user-notes-textarea"
-                      placeholder="Add a private note about this user..."
-                      readOnly
-                    />
-                    <div className="user-notes-save-row">
-                      <button type="button" className="user-save-note-btn">
-                        Save Note
-                      </button>
-                    </div>
-
-                    <div className="user-recent-activity">
-                      <h3>Recent Activity</h3>
-                      {activityRows.length === 0 ? (
-                        <p className="user-activity-empty">No recent activity for this user.</p>
-                      ) : (
-                        <ul className="user-activity-list">
-                          {activityRows.map((entry) => (
-                            <li key={entry.auditId} className="user-activity-item">
-                              <span className="user-activity-bullet" aria-hidden="true" />
-                              <div className="user-activity-content">
-                                <p>{entry.description || entry.actionType || "Activity recorded"}</p>
-                                <div className="user-activity-meta">
-                                  {`${formatActivityTimestamp(entry.timestamp)} by ${formatActivityActor(entry)}`}
-                                </div>
+                    {activityRows.length === 0 ? (
+                      <p className="user-activity-empty">No recent activity for this user.</p>
+                    ) : (
+                      <ul className="user-activity-list">
+                        {activityRows.map((entry) => (
+                          <li key={entry.auditId} className="user-activity-item">
+                            <span className="user-activity-bullet" aria-hidden="true" />
+                            <div className="user-activity-content">
+                              <p>{entry.description || entry.actionType || "Activity recorded"}</p>
+                              <div className="user-activity-meta">
+                                {`${formatActivityTimestamp(entry.timestamp)} by ${formatActivityActor(entry)}`}
                               </div>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <button
-                        type="button"
-                        className="user-audit-link"
-                        onClick={() => navigate("/admin/logs")}
-                      >
-                        View Full Audit Log
-                      </button>
-                    </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <button
+                      type="button"
+                      className="user-audit-link"
+                      onClick={() => navigate("/admin/logs")}
+                    >
+                      View Full Audit Log
+                    </button>
                   </div>
                 </section>
               </aside>
@@ -455,9 +402,19 @@ export default function UserDetailPage() {
                 <section className="user-detail-card">
                   <div className="user-summary-header">
                     <h2>Borrowing Summary</h2>
-                    <button type="button" className="user-reminder-btn">
+                    <button
+                      type="button"
+                      className="user-reminder-btn"
+                      disabled={stats.overdue === 0 || reminderLoading}
+                      title={
+                        stats.overdue === 0
+                          ? "No overdue items to remind about"
+                          : "Send overdue return reminder email"
+                      }
+                      onClick={handleSendReminder}
+                    >
                       <IconBell />
-                      Send Reminder
+                      {reminderLoading ? "Sending..." : "Send Reminder"}
                     </button>
                   </div>
                   <div className="user-stats-grid">

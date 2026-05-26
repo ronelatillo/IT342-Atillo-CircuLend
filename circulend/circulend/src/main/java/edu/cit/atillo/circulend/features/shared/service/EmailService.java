@@ -37,6 +37,15 @@ public class EmailService {
                 "Hi " + firstName + ",\n\nClick to verify:\n" + verifyUrl);
     }
 
+    public boolean sendOverdueReminder(String to, String firstName, String itemLines) {
+        return sendSafe(to, "CircuLend Return Reminder",
+                "Hi " + firstName + ",\n\n"
+                        + "This is a reminder that you have overdue item(s) due for return:\n\n"
+                        + itemLines + "\n\n"
+                        + "Please return them as soon as possible.\n\n"
+                        + "Thank you,\nCircuLend");
+    }
+
     private boolean sendSafe(String to, String subject, String body) {
         try {
             SimpleMailMessage msg = new SimpleMailMessage();

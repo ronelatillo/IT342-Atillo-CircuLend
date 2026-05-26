@@ -196,10 +196,7 @@ export default function InventoryManagementPage() {
                   <span>Borrowed</span>
                   <strong>{stats.borrowed}</strong>
                 </div>
-                <div className="admin-inv-stat-chip">
-                  <span>Maintenance</span>
-                  <strong>{stats.maintenance}</strong>
-                </div>
+                
               </div>
               <button
                 className="admin-inv-add-btn"

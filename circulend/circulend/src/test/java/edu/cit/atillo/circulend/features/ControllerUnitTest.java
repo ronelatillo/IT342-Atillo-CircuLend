@@ -59,10 +59,12 @@ class ControllerUnitTest {
 
         when(userService.getCurrentUser()).thenReturn(null);
         when(userService.listUsers(anyInt(), anyInt())).thenReturn(List.of());
+        when(userService.sendOverdueReminder(3L)).thenReturn("Reminder email sent successfully.");
 
         assertEquals(200, userController.me().getStatusCode().value());
         assertEquals(200, adminUserController.ping().getStatusCode().value());
         assertEquals(200, adminUserController.listUsers(0, 20).getStatusCode().value());
+        assertEquals(200, adminUserController.sendOverdueReminder(3L).getStatusCode().value());
     }
 
     @Test
