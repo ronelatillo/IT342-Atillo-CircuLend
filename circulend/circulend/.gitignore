@@ -36,6 +36,9 @@ build/
 uploads/
 **/uploads/
 
+# Local application config
+src/main/resources/application.properties
+application.properties
 .env
 *.env
 .env.*
